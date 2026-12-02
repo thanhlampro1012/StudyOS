@@ -1,8 +1,8 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
 - **Cập nhật lần cuối:** 2026-12-02
-- **Nhánh Git hiện tại:** `main` — mỗi commit đều được push ngay lên GitHub (`origin`)
-- **Chặng đang thực hiện:** CHẶNG 1 — Focus Studio & Command Center (**code xong, chờ chủ dự án dùng thử thật**). Chặng 0 còn phần Supabase + ghim Taskbar do chủ dự án tự làm.
+- **Nhánh Git hiện tại:** `main` (commit mới nhất `40f9dfa`). Quy ước: push lên GitHub ngay sau mỗi commit — **hiện CHƯA có remote**: `gh` chưa đăng nhập, repo public `StudyOS` sẽ được tạo khi chủ dự án đăng nhập (`gh auth login --web`), sau đó push toàn bộ.
+- **Chặng đang thực hiện:** CHẶNG 2 — phần chạy cục bộ đã xong (Môn học CRUD + Daily Pacer, Split Reader, `Alt+N` Quick Capture). Còn Google Drive Picker + Edge Functions OAuth Refresh, **chờ Supabase**. Chặng 0 còn phần Supabase + ghim Taskbar do chủ dự án tự làm.
 
 ## Môi trường
 
@@ -29,11 +29,23 @@
   - Dữ liệu: bảng `focusSessions` (Dexie **version 2**), `focusSessions.create/listRecent` cho cả Guest và Supabase; `AudioMix` thêm `pinkNoiseGain` (mặc định 0, seed cũ vẫn hợp lệ).
   - **Kiểm chứng:** `tsc` sạch · Vitest **70/70** · build OK · smoke test Edge headless toàn luồng (preset -> Zen + 50/10 + audio; Ctrl+K chuyển trang timer vẫn chạy; giả lập hết giờ khi app đóng -> Micro-Log; lưu -> tự nghỉ 10 phút, hiện phiên + lời nhắc), không lỗi console.
 
+- **Chặng 2 (phần cục bộ)** — commit `0e704eb`, `e38d3f9`, `a6f5084`, `40f9dfa`:
+  - **Môn học:** `SubjectFormDialog` + `lib/subjectForm.ts` (Zod), `useCreateSubject/useUpdateSubject` optimistic + rollback, lưu trữ môn. `lib/dailyPacer.ts` (`computeDailyPace`: chia chương còn lại cho số ngày tới thi trừ `DEFAULT_REVIEW_DAYS = 2`, cảnh báo khi > 1.5 chương/ngày) + nút "+1 chương".
+  - **Ghi chú:** `NoteRepository` (list/getById/create/update/remove) cho Guest (`guest/guestNotes.ts`) và Supabase (`supabase/supabaseNotes.ts`); wiki-links trích lại mỗi lần lưu. Dexie **v3** thêm `notes.updatedAt` + `upgrade()` cho máy cũ (có test migration).
+  - **Markdown:** `components/markdown/MarkdownView.tsx` (react-markdown + remark-gfm + remark-math + rehype-katex), `CodeBlock.tsx` + `lib/markdown/highlighter.ts` (shiki core + JS engine, tải lười từng grammar), `lib/markdown/wikiMarkdown.ts` (`[[x]]` -> link `#wiki:`; không đụng code block).
+  - **Thư viện PDF trên máy:** `features/reader/lib/localDocuments.ts` — IndexedDB riêng `studyos-files` (tách bảng metadata/blob), kiểm tra chữ ký `%PDF-`, giới hạn 150 MB, nhớ `lastPage/totalPages`, gắn môn. Thuộc về MÁY nên queryKey `['device', ...]`, không theo mode.
+  - **Split Reader `/reader`** (lazy route): `PdfViewer` (canvas + `TextLayer` pdf.js trên worker, fit-width qua ResizeObserver, zoom, phím ← →), `NoteEditor` (autosave 800ms, flush khi unmount/blur, Viết/Xem, Tab chèn 2 space), `NotesPanel` (mở/tạo ghi chú theo `[[wiki-link]]`, so khớp không dấu), `DocumentBar`. Tài liệu đang mở nằm trên URL `?doc=`. Lệnh Ctrl+K "Split Reader".
+  - **`Alt+N` Quick Capture:** `types/cards.ts` (`ReviewCard`, `NewReviewCard`, `freshCardState` EF 2.5/interval 0/đến hạn ngay), `CardRepository` (list theo môn/`sourceRefId`, `countDue`, create, remove) cho Guest (Dexie **v4** bảng `cards`) và Supabase (`sm2_cards`, `ease_factor` NUMERIC -> number, `source_ref_id` chỉ gửi nếu là UUID). `features/reader/lib/quickCapture.ts` (thuần: nhận Alt+N theo `code`, làm sạch chữ PDF + nối gạch nối cuối dòng, thuật ngữ ≤ 60 ký tự -> mặt trước, đoạn dài -> trích dẫn mặt sau). `QuickCaptureDialog` chỉ lấy chữ bôi đen **trong `.textLayer`**, lưu `sourceType: 'pdf_capture'` + trang.
+  - **Database:** `database/002_auto_create_profile.sql` — trigger `handle_new_user` (SECURITY DEFINER, `search_path = ''`) + backfill profile cho user đã tồn tại.
+  - **Kiểm chứng:** `tsc` sạch · Vitest **131/131** (17 file) · build OK · smoke test Edge headless: thêm PDF thật 3 trang -> render + text layer, gắn môn, lật trang, ghi chú LaTeX/code/wiki-link, F5 nhớ trang 2; Alt+N với chữ bôi đen -> thẻ lưu, toast, đếm thẻ sau F5; lưu thẻ trống báo lỗi; 0 lỗi console.
+
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
-- [ ] **(Chủ dự án tự làm)** Tạo project Supabase, chạy `database/001_initial_schema.sql`, bật Google provider, tạo `.env.local` từ `.env.example`. Sau đó thử Cloud Mode (ghi `focus_sessions` lên PostgreSQL).
-- [ ] **(Chủ dự án tự làm)** `npm run build && npm run preview` -> mở `http://localhost:4173` -> "Cài đặt ứng dụng" -> ghim Taskbar. Dùng thật Focus Dock vài buổi tối + đeo tai nghe nghe thử Binaural/Noise, báo lại cảm nhận âm lượng mặc định.
-- [ ] **Chặng 2:** CRUD Môn học + Exam Countdown & Daily Pacer, Google Drive Picker, Split Reader (PDF + Markdown/KaTeX/shiki), `Alt+N` Quick Capture, Edge Functions OAuth Refresh (cần Supabase đã chạy).
+- [ ] **(Chủ dự án tự làm)** Đăng nhập GitHub CLI (`gh auth login --web`) -> Claude tạo repo public `StudyOS` và push toàn bộ commit.
+- [ ] **(Chủ dự án tự làm)** Tạo project Supabase, chạy `database/001_initial_schema.sql` rồi `database/002_auto_create_profile.sql`, bật Google provider, tạo `.env.local` từ `.env.example`. Sau đó thử Cloud Mode (môn học, ghi chú, thẻ, phiên tập trung lên PostgreSQL).
+- [ ] **(Chủ dự án tự làm)** `npm run app` -> cài ứng dụng -> ghim Taskbar (hướng dẫn chi tiết ở `PROGRESS.md` mục 7). Dùng thật Split Reader với giáo trình thật, báo lại chỗ vướng.
+- [ ] **Chặng 2 còn lại (cần Supabase):** Google Drive Picker (scope `drive.file`) + Edge Functions `/google-oauth-exchange` & `/google-drive-token` (AES-256-GCM).
+- [ ] **Có thể làm ngay không cần Supabase:** tìm ghi chú/tài liệu trong Ctrl+K (cục bộ); bắt đầu Chặng 3 với `src/lib/sm2.ts` + màn hình ôn thẻ (dữ liệu thẻ đã có).
 
 ## Vấn đề / Quyết định kỹ thuật mới phát sinh
 
@@ -42,5 +54,9 @@
 - Flowtime dùng `endTimestamp: null` (không dùng `Infinity` vì JSON hóa thành `null`, hỏng khi persist).
 - Command Palette chưa tìm ghi chú vì chưa có trang đích (Split Reader — Chặng 2). Cloud Mode sẽ đổi sang RPC `search_workspace` ở Chặng 4.
 - Tự viết palette thay vì `cmdk`/shadcn `command` để chủ động tìm kiếm không dấu + lệnh tự nhiên; vẫn chưa cài component shadcn nào.
-- Bundle chính ~240 KB gzip (cảnh báo > 500 KB chưa nén). Cân nhắc lazy-load `@supabase/supabase-js` + route-level code splitting ở Chặng 2.
+- Bundle chính ~243 KB gzip (cảnh báo > 500 KB chưa nén). Reader đã lazy (~276 KB gzip, pdf.worker 1.27 MB riêng). Còn có thể: lazy-load `@supabase/supabase-js`, bỏ bớt grammar shiki nặng (cpp ~800 KB raw).
+- **PDF trên máy là dữ liệu của thiết bị, không phải của Repository:** không đồng bộ lên cloud (file lớn, Drive sẽ là nguồn cloud). Vì vậy `sourceRefId` của thẻ từ PDF cục bộ là UUID của tài liệu trên máy; khi có Drive sẽ trỏ tới `drive_resources`.
+- **Lỗi tạo file bằng heredoc trong Bash tool** (báo "unexpected EOF" với nội dung tiếng Việt dài) -> tạo file bằng Write tool.
+- pdf.js 6 bỏ tùy chọn `isEvalSupported`; worker nạp qua `pdfjs-dist/build/pdf.worker.min.mjs?url`.
+- katex bị ép một phiên bản qua `overrides` trong `package.json` để `npm audit` = 0.
 - Chưa có Web Notification khi hết phiên (chỉ có chuông + tiêu đề cửa sổ) — có thể thêm khi dùng thật thấy cần.
