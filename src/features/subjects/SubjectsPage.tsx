@@ -1,39 +1,54 @@
-import { Flame, Snowflake } from 'lucide-react'
+import { useState } from 'react'
+import { Flame, Plus, Snowflake } from 'lucide-react'
+import type { Subject } from '@/types/domain'
 import { SubjectCard } from './SubjectCard'
-import { useProfile, useSubjects } from './useSubjects'
+import { SubjectFormDialog } from './SubjectFormDialog'
+import { useProfile, useSubjects, useUpdateSubject } from './useSubjects'
+
+/** null = đóng, 'new' = thêm môn, Subject = sửa môn đó. */
+type DialogState = null | 'new' | Subject
 
 export function SubjectsPage() {
   const subjects = useSubjects()
   const profile = useProfile()
+  const update = useUpdateSubject()
+  const [dialog, setDialog] = useState<DialogState>(null)
   const now = new Date()
 
   return (
     <section className="mx-auto max-w-5xl">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">
-            Chào {profile.data?.displayName ?? 'bạn'} 👋
-          </p>
+          <p className="text-sm text-muted-foreground">Chào {profile.data?.displayName ?? 'bạn'} 👋</p>
           <h1 className="text-2xl font-semibold tracking-tight">Môn học học kỳ này</h1>
         </div>
-        {profile.data && (
-          <div className="flex gap-3 text-sm">
-            <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
-              <Flame className="size-4 text-orange-400" aria-hidden />
-              {profile.data.streakCount} ngày liên tiếp
-            </span>
-            <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
-              <Snowflake className="size-4 text-sky-300" aria-hidden />
-              {profile.data.streakFreezes} lượt đóng băng
-            </span>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-3 text-sm">
+          {profile.data && (
+            <>
+              <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
+                <Flame className="size-4 text-orange-400" aria-hidden />
+                {profile.data.streakCount} ngày liên tiếp
+              </span>
+              <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
+                <Snowflake className="size-4 text-sky-300" aria-hidden />
+                {profile.data.streakFreezes} lượt đóng băng
+              </span>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setDialog('new')}
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:opacity-90"
+          >
+            <Plus className="size-4" aria-hidden /> Thêm môn
+          </button>
+        </div>
       </header>
 
       {subjects.isPending && (
         <div className="grid gap-4 sm:grid-cols-2" aria-busy>
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-xl bg-card" />
+            <div key={i} className="h-48 animate-pulse rounded-xl bg-card" />
           ))}
         </div>
       )}
@@ -45,17 +60,37 @@ export function SubjectsPage() {
       )}
 
       {subjects.isSuccess && subjects.data.length === 0 && (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-          Chưa có môn học nào. Tính năng thêm môn sẽ có ở Chặng 2.
-        </p>
+        <button
+          type="button"
+          onClick={() => setDialog('new')}
+          className="w-full rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground hover:border-primary/50 hover:text-foreground"
+        >
+          Chưa có môn học nào — bấm để thêm môn đầu tiên.
+        </button>
       )}
 
       {subjects.isSuccess && subjects.data.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           {subjects.data.map((subject) => (
-            <SubjectCard key={subject.id} subject={subject} now={now} />
+            <SubjectCard
+              key={subject.id}
+              subject={subject}
+              now={now}
+              onEdit={() => setDialog(subject)}
+              onCompleteChapter={() =>
+                update.mutate({ id: subject.id, patch: { completedChapters: subject.completedChapters + 1 } })
+              }
+            />
           ))}
         </div>
+      )}
+
+      {dialog !== null && (
+        <SubjectFormDialog
+          subject={dialog === 'new' ? null : dialog}
+          colorIndex={subjects.data?.length ?? 0}
+          onClose={() => setDialog(null)}
+        />
       )}
     </section>
   )

@@ -1,6 +1,7 @@
-import { CalendarClock, Sparkles } from 'lucide-react'
+import { CalendarClock, Pencil, Plus, Sparkles, Target } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Subject } from '@/types/domain'
+import { computeDailyPace, paceMessage, type PaceStatus } from './lib/dailyPacer'
 import {
   chapterProgressPct,
   examCountdownLabel,
@@ -17,38 +18,66 @@ const urgencyStyle: Record<ExamUrgency, string> = {
   past: 'text-muted-foreground line-through',
 }
 
-export function SubjectCard({ subject, now }: { subject: Subject; now: Date }) {
+const paceStyle: Record<PaceStatus, string> = {
+  no_exam: 'text-muted-foreground',
+  past: 'text-muted-foreground',
+  done: 'text-emerald-300',
+  review: 'text-orange-300',
+  on_track: 'text-foreground',
+  heavy: 'text-orange-300',
+}
+
+interface Props {
+  subject: Subject
+  now: Date
+  onEdit: () => void
+  onCompleteChapter: () => void
+}
+
+export function SubjectCard({ subject, now, onEdit, onCompleteChapter }: Props) {
   const progress = chapterProgressPct(subject.completedChapters, subject.targetChapters)
   const urgency = examUrgency(subject.examDate, now)
+  const pace = computeDailyPace(subject, now)
+  const allDone = subject.completedChapters >= subject.targetChapters
 
   return (
     <article className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40">
-      <span
-        aria-hidden
-        className="absolute inset-y-0 left-0 w-1"
-        style={{ backgroundColor: subject.colorHex }}
-      />
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: subject.colorHex }} />
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          {subject.code && (
-            <p className="font-mono text-xs tracking-wide text-muted-foreground">{subject.code}</p>
-          )}
-          <h3 className="mt-0.5 truncate text-base font-semibold text-card-foreground">
-            {subject.name}
-          </h3>
+          {subject.code && <p className="font-mono text-xs tracking-wide text-muted-foreground">{subject.code}</p>}
+          <h3 className="mt-0.5 truncate text-base font-semibold text-card-foreground">{subject.name}</h3>
         </div>
-        <span className="flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-          <Sparkles className="size-3" aria-hidden />
-          {subject.xp.toLocaleString('vi-VN')} XP
-        </span>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+            <Sparkles className="size-3" aria-hidden />
+            {subject.xp.toLocaleString('vi-VN')} XP
+          </span>
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Sửa môn ${subject.name}`}
+            className="rounded-md p-1.5 text-muted-foreground opacity-60 transition hover:bg-secondary hover:text-foreground group-hover:opacity-100"
+          >
+            <Pencil className="size-4" />
+          </button>
+        </div>
       </header>
 
       <div className="mt-5">
-        <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
+        <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            Chương {subject.completedChapters}/{subject.targetChapters}
+            Chương {subject.completedChapters}/{subject.targetChapters} · {progress}%
           </span>
-          <span>{progress}%</span>
+          <button
+            type="button"
+            onClick={onCompleteChapter}
+            disabled={allDone}
+            className="flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-medium text-foreground transition hover:bg-secondary disabled:invisible"
+            aria-label={`Đánh dấu học xong thêm 1 chương môn ${subject.name}`}
+          >
+            <Plus className="size-3.5" aria-hidden /> 1 chương
+          </button>
         </div>
         <div
           className="h-1.5 overflow-hidden rounded-full bg-secondary"
@@ -58,15 +87,16 @@ export function SubjectCard({ subject, now }: { subject: Subject; now: Date }) {
           aria-valuemax={100}
           aria-label={`Tiến độ ${subject.name}`}
         >
-          <div
-            className="h-full rounded-full transition-[width]"
-            style={{ width: `${progress}%`, backgroundColor: subject.colorHex }}
-          />
+          <div className="h-full rounded-full transition-[width]" style={{ width: `${progress}%`, backgroundColor: subject.colorHex }} />
         </div>
       </div>
 
-      <p className={cn('mt-4 flex items-center gap-1.5 text-sm', urgencyStyle[urgency])}>
-        <CalendarClock className="size-4" aria-hidden />
+      <p className={cn('mt-4 flex items-center gap-1.5 text-sm', paceStyle[pace.status])}>
+        <Target className="size-4 shrink-0" aria-hidden />
+        {paceMessage(pace)}
+      </p>
+      <p className={cn('mt-1.5 flex items-center gap-1.5 text-sm', urgencyStyle[urgency])}>
+        <CalendarClock className="size-4 shrink-0" aria-hidden />
         {examCountdownLabel(subject.examDate, now)}
         {subject.examDate && (
           <span className="text-xs font-normal text-muted-foreground no-underline">
