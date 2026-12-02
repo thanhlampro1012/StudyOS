@@ -19,7 +19,8 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type IRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type NoteRepository } from './IRepository'
+import { createGuestCards } from './guest/guestCards'
 import { createGuestNotes } from './guest/guestNotes'
 
 const SEED_VERSION_KEY = 'seedVersion'
@@ -48,12 +49,14 @@ export class LocalGuestRepository implements IRepository {
     this.generateId = options.generateId ?? (() => crypto.randomUUID())
     this.now = options.now ?? (() => new Date())
     // Gán trong constructor (không phải field initializer) vì cần this.db đã có giá trị
-    this.notes = createGuestNotes({
+    const deps = {
       db: this.db,
       ready: () => this.ensureSeeded(),
       generateId: () => this.generateId(),
       now: () => this.now(),
-    })
+    }
+    this.notes = createGuestNotes(deps)
+    this.cards = createGuestCards(deps)
   }
 
   /** Đảm bảo dữ liệu demo đã nạp. Gọi nhiều lần đồng thời vẫn chỉ seed một lần. */
@@ -77,7 +80,7 @@ export class LocalGuestRepository implements IRepository {
     const { db } = this
     await db.transaction(
       'rw',
-      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions],
+      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards],
       async () => {
         const current = await db.meta.get(SEED_VERSION_KEY)
         if (current?.value === seed.version) return
@@ -88,6 +91,7 @@ export class LocalGuestRepository implements IRepository {
           db.mistakes.clear(),
           db.algoProblems.clear(),
           db.focusSessions.clear(),
+          db.cards.clear(),
         ])
         await db.profile.put({ key: 'me', ...seed.profile })
         await db.subjects.bulkPut(seed.subjects)
@@ -143,6 +147,7 @@ export class LocalGuestRepository implements IRepository {
   }
 
   readonly notes: NoteRepository
+  readonly cards: CardRepository
 
   readonly mistakes = {
     list: async (filter?: { subjectId?: string }) => {

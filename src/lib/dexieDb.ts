@@ -5,6 +5,7 @@
  * Đổi cấu trúc index => tăng số version và thêm `.version(n)` mới (không sửa version cũ).
  */
 import Dexie, { type EntityTable } from 'dexie'
+import type { ReviewCard } from '@/types/cards'
 import type { AlgoProblem, FocusSession, Mistake, Note, Profile, Subject } from '@/types/domain'
 
 export interface MetaEntry {
@@ -25,6 +26,7 @@ export class StudyOSGuestDb extends Dexie {
   mistakes!: EntityTable<Mistake, 'id'>
   algoProblems!: EntityTable<AlgoProblem, 'id'>
   focusSessions!: EntityTable<FocusSession, 'id'>
+  cards!: EntityTable<ReviewCard, 'id'>
 
   constructor(name = 'studyos-guest') {
     super(name)
@@ -52,6 +54,8 @@ export class StudyOSGuestDb extends Dexie {
             note.updatedAt ??= '2026-12-01T08:00:00.000Z'
           }),
       )
+    // v4 (Chặng 2): thẻ ôn tập SM-2 (Quick Capture). nextReviewAt để đếm/lấy thẻ đến hạn nhanh.
+    this.version(4).stores({ cards: 'id, subjectId, nextReviewAt, sourceRefId' })
   }
 }
 

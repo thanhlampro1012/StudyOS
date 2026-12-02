@@ -19,6 +19,7 @@ import type {
   Subject,
   SubjectPatch,
 } from '@/types/domain'
+import type { NewReviewCard, ReviewCard } from '@/types/cards'
 
 export type DataMode = 'guest' | 'cloud'
 
@@ -57,6 +58,15 @@ export interface FocusSessionRepository {
   listRecent(limit: number): Promise<FocusSession[]>
 }
 
+export interface CardRepository {
+  /** Mới tạo gần nhất trước. sourceRefId: lọc thẻ sinh ra từ một tài liệu / lỗi sai cụ thể. */
+  list(filter?: { subjectId?: string; sourceRefId?: string }): Promise<ReviewCard[]>
+  /** Số thẻ đến hạn ôn tại thời điểm `at`. */
+  countDue(at: Date): Promise<number>
+  create(input: NewReviewCard): Promise<ReviewCard>
+  remove(id: string): Promise<void>
+}
+
 export interface IRepository {
   readonly mode: DataMode
   readonly profile: ProfileRepository
@@ -65,6 +75,7 @@ export interface IRepository {
   readonly mistakes: MistakeRepository
   readonly algoProblems: AlgoProblemRepository
   readonly focusSessions: FocusSessionRepository
+  readonly cards: CardRepository
 }
 
 /**

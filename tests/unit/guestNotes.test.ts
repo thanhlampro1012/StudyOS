@@ -74,6 +74,6 @@ describe('Dexie migration v2 -> v3', () => {
     dbs.push(db)
     const note = await db.notes.get('old')
     expect(note?.updatedAt).toBe('2026-12-01T08:00:00.000Z')
-    expect(db.verno).toBe(3)
+    expect(db.verno).toBe(4) // nâng thẳng lên bản mới nhất, các upgrade trung gian vẫn chạy
   })
 })

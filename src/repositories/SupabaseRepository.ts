@@ -19,7 +19,7 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type IRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type NoteRepository } from './IRepository'
 import {
   AlgoProblemRowSchema,
   FOCUS_SESSION_COLUMNS,
@@ -31,6 +31,7 @@ import {
   newSubjectToRow,
   subjectPatchToRow,
 } from './supabase/mappers'
+import { createSupabaseCards } from './supabase/supabaseCards'
 import { createSupabaseNotes } from './supabase/supabaseNotes'
 import { unwrap } from './supabase/unwrap'
 
@@ -43,6 +44,7 @@ export class SupabaseRepository implements IRepository {
 
   constructor(private readonly client: SupabaseClient) {
     this.notes = createSupabaseNotes(client, () => this.requireUserId())
+    this.cards = createSupabaseCards(client, () => this.requireUserId())
   }
 
   private async requireUserId(): Promise<string> {
@@ -107,6 +109,7 @@ export class SupabaseRepository implements IRepository {
   }
 
   readonly notes: NoteRepository
+  readonly cards: CardRepository
 
   readonly mistakes = {
     list: async (filter?: { subjectId?: string }) => {

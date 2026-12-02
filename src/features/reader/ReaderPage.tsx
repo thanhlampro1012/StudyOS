@@ -5,10 +5,12 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { BookOpenText } from 'lucide-react'
+import { BookOpenText, Layers } from 'lucide-react'
 import { DocumentBar } from './DocumentBar'
 import { NotesPanel } from './NotesPanel'
 import { PdfViewer } from './PdfViewer'
+import { QuickCaptureDialog } from './QuickCaptureDialog'
+import { useDocumentCards, useQuickCaptureShortcut } from './useCards'
 import { usePdfDocument } from './usePdfDocument'
 import { useDocumentActions, useDocumentData, useLocalDocuments } from './useReaderData'
 import type { LocalDocument } from './lib/localDocuments'
@@ -49,6 +51,15 @@ function PdfPane({ doc }: { doc: LocalDocument }) {
   const { saveProgress } = useDocumentActions()
   const [page, setPage] = useState(doc.lastPage)
   const saveTimer = useRef<number | undefined>(undefined)
+  const capture = useQuickCaptureShortcut(pdf.status === 'ready')
+  const cards = useDocumentCards(doc.id)
+  const [toast, setToast] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!toast) return
+    const id = window.setTimeout(() => setToast(null), 2500)
+    return () => window.clearTimeout(id)
+  }, [toast])
 
   const changePage = (next: number) => {
     setPage(next)
@@ -67,7 +78,44 @@ function PdfPane({ doc }: { doc: LocalDocument }) {
     return <p className="p-6 text-sm text-destructive">Không mở được tài liệu: {pdf.status === 'error' ? pdf.message : 'lỗi đọc dữ liệu'}</p>
   }
   if (pdf.status !== 'ready') return <p className="p-6 text-sm text-muted-foreground">Đang mở {doc.name}…</p>
-  return <PdfViewer pdf={pdf.pdf} page={Math.min(page, pdf.pdf.numPages)} onPageChange={changePage} />
+  const shownPage = Math.min(page, pdf.pdf.numPages)
+  const cardCount = cards.data?.length ?? 0
+  return (
+    <div className="relative h-full">
+      <PdfViewer pdf={pdf.pdf} page={shownPage} onPageChange={changePage} />
+      <div className="pointer-events-none absolute bottom-3 right-4 flex flex-col items-end gap-2">
+        {toast && (
+          <p role="status" className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg">
+            {toast}
+          </p>
+        )}
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()} // giữ nguyên vùng chữ đang bôi đen
+          onClick={capture.open}
+          title="Bôi đen chữ trên PDF rồi bấm Alt+N để tạo thẻ ôn tập"
+          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur hover:border-primary/60"
+        >
+          <Layers className="size-3.5 text-primary" aria-hidden /> Tạo thẻ
+          <kbd className="rounded bg-secondary px-1 text-[10px] text-muted-foreground">Alt+N</kbd>
+          {cardCount > 0 && <span className="text-muted-foreground">· {cardCount} thẻ</span>}
+        </button>
+      </div>
+      {capture.draft && (
+        <QuickCaptureDialog
+          draft={capture.draft}
+          docId={doc.id}
+          docName={doc.name}
+          page={shownPage}
+          subjectId={doc.subjectId}
+          onClose={(created) => {
+            capture.close()
+            if (created) setToast(`Đã tạo thẻ từ trang ${shownPage} ✓`)
+          }}
+        />
+      )}
+    </div>
+  )
 }
 
 function EmptyPdf({ hasDocs }: { hasDocs: boolean }) {
