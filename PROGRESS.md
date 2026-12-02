@@ -129,13 +129,79 @@
 
 ---
 
-## 7. Chạy thử trên máy
+## 7. Hướng dẫn chạy & biến StudyOS thành app trên máy (Windows)
+
+### 7.1. Chuẩn bị (làm 1 lần)
+
+| Cần có | Kiểm tra | Nếu chưa có |
+| :--- | :--- | :--- |
+| **Node.js 22+** (máy đang dùng 26 LTS) | Mở terminal, gõ `node -v` | `winget install OpenJS.NodeJS.LTS`, rồi **đóng hẳn và mở lại VS Code** |
+| **Edge hoặc Chrome** | — | Edge có sẵn trên Windows |
+| **Mã nguồn** | Thư mục `d:\StudyOS\StudyOS` | `git clone <link repo GitHub>` |
+
+Mở terminal trong VS Code (`` Ctrl + ` ``), đứng ở thư mục dự án và cài thư viện (chỉ cần 1 lần, hoặc khi `package.json` thay đổi):
 
 ```bash
+cd d:/StudyOS/StudyOS
 npm install
-npm run dev          # phát triển: http://localhost:5173
-npm test             # chạy 70 unit test
-npm run build && npm run preview   # bản production + PWA: http://localhost:4173
 ```
 
-Bấm **"Trải nghiệm Demo"** để dùng ngay, không cần cấu hình gì thêm.
+### 7.2. Cài StudyOS thành app (làm 1 lần)
+
+1. Chạy:
+
+   ```bash
+   npm run app
+   ```
+
+   Lệnh này build bản production rồi mở `http://localhost:4173` trên trình duyệt mặc định. Chờ tới khi terminal hiện `➜  Local: http://localhost:4173/`.
+2. Nếu trình duyệt mặc định không phải Edge/Chrome, tự mở **Edge** hoặc **Chrome** và vào `http://localhost:4173`.
+3. Chờ trang tải xong **khoảng 3–5 giây**, để Service Worker kịp lưu toàn bộ app vào máy.
+4. Bấm biểu tượng **"Cài đặt ứng dụng"** ở cuối thanh địa chỉ (hình màn hình có mũi tên ⊕):
+   - **Edge:** nếu không thấy, vào menu `···` → **Ứng dụng** → **Cài đặt trang web này thành ứng dụng**.
+   - **Chrome:** nếu không thấy, vào menu `⋮` → **Truyền, lưu và chia sẻ** → **Cài đặt trang dưới dạng ứng dụng**.
+5. Bấm **Cài đặt**. StudyOS mở trong cửa sổ riêng, không có thanh địa chỉ.
+6. **Ghim lên Taskbar:** chuột phải biểu tượng StudyOS dưới Taskbar → **Ghim vào thanh tác vụ**. *(Tùy chọn: bấm phím Windows, gõ "StudyOS", chuột phải → **Ghim vào Start**.)*
+7. Quay lại terminal, bấm `Ctrl + C` để tắt server. **Từ giờ không cần nó nữa.**
+
+### 7.3. Dùng hằng ngày
+
+- Bấm biểu tượng StudyOS trên Taskbar là học, **không cần mở VS Code hay terminal, không cần mạng**.
+- Lý do: lần cài đầu, Service Worker đã lưu toàn bộ giao diện vào máy, còn dữ liệu Demo nằm trong IndexedDB của trình duyệt. *(Đã kiểm chứng tự động: tắt server rồi mở lại app, cả trang Môn học và Focus Studio vẫn hiện đầy đủ.)*
+- Lần đầu mở trong ngày, bấm 🎧 trên Focus Dock để bật âm thanh (trình duyệt không cho trang tự phát tiếng).
+
+### 7.4. Cập nhật lên phiên bản mới
+
+Sau mỗi lần có code mới (mình commit xong, hoặc bạn `git pull`):
+
+```bash
+npm install      # chỉ cần nếu package.json đổi; chạy thừa cũng không sao
+npm run app
+```
+
+Mở app StudyOS từ Taskbar **trong lúc server đang chạy**, đóng app rồi mở lại 1 lần nữa để Service Worker nạp bản mới. Sau đó tắt server bằng `Ctrl + C`. App đã cài **không cần cài lại**, dữ liệu vẫn giữ nguyên.
+
+### 7.5. Những điều cần biết để không mất dữ liệu
+
+> ⚠️ Dữ liệu Demo/Guest **gắn với đúng địa chỉ `http://localhost:4173`**: đổi cổng là thành một "app" khác, với dữ liệu trống.
+
+- **Luôn dùng `npm run app`.** Lệnh này cố định cổng 4173 và báo lỗi thay vì tự nhảy sang cổng khác nếu 4173 đang bận.
+- `npm run dev` (cổng **5173**) chỉ dùng để code. Nó có dữ liệu riêng và **không** phải app đã cài.
+- Đừng bấm **Xóa dữ liệu duyệt web → Cookie và dữ liệu trang web** cho `localhost` trong Edge/Chrome: thao tác này xóa sạch phiên học Guest. Khi dùng Cloud Mode (đăng nhập Google), dữ liệu nằm trên Supabase nên không lo mất.
+- Nếu báo `Port 4173 is in use`: có một server cũ đang chạy. Đóng terminal cũ, hoặc chạy `netstat -ano | findstr :4173` rồi `taskkill /PID <số cuối dòng> /F`.
+
+### 7.6. Gỡ cài đặt
+
+Mở app StudyOS → menu `···` ở góc trên cửa sổ app → **Gỡ cài đặt StudyOS**. Hoặc vào **Settings → Apps → Installed apps** của Windows.
+
+### 7.7. Lệnh cho người phát triển
+
+```bash
+npm run dev         # chế độ phát triển, tự tải lại khi sửa code: http://localhost:5173
+npm test            # chạy toàn bộ unit test (Vitest)
+npm run typecheck   # kiểm tra TypeScript
+npm run build       # build production vào thư mục dist/
+npm run app         # build + mở bản cài được (PWA) ở http://localhost:4173
+```
+
+Người xem lần đầu chỉ cần bấm **"Trải nghiệm Demo"**, không cần cấu hình gì thêm. Muốn dùng Cloud Mode thì cần tạo `.env.local` từ `.env.example` (xem `_BLUEPRINT/07_CURRENT_STATE.md`).
