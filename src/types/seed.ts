@@ -22,6 +22,11 @@ const SeedSubjectSchema = SubjectSchema.extend({
   isArchived: z.boolean().default(false),
 })
 
+/** Ghi chú demo không có updatedAt -> gán một mốc cố định (để seed luôn xác định). */
+const SeedNoteSchema = NoteSchema.extend({
+  updatedAt: z.iso.datetime({ offset: true }).default('2026-12-01T08:00:00.000Z'),
+})
+
 const SeedMistakeSchema = MistakeSchema.extend({
   wrongApproachMd: z.string().nullable().default(null),
 })
@@ -41,7 +46,7 @@ export const DemoSeedSchema = z.object({
   }),
   profile: ProfileSchema,
   subjects: z.array(SeedSubjectSchema),
-  notes: z.array(NoteSchema),
+  notes: z.array(SeedNoteSchema),
   mistakes: z.array(SeedMistakeSchema),
   algoProblems: z.array(SeedAlgoProblemSchema),
 })

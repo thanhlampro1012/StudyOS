@@ -40,6 +40,18 @@ export class StudyOSGuestDb extends Dexie {
     this.version(2).stores({
       focusSessions: 'id, startedAt, subjectId',
     })
+    // v3 (Chặng 2): ghi chú có updatedAt (sắp xếp + phát hiện xung đột ở Chặng 4).
+    // upgrade() chạy MỘT lần trên máy đã có dữ liệu cũ, bổ sung trường còn thiếu.
+    this.version(3)
+      .stores({ notes: 'id, subjectId, title, updatedAt' })
+      .upgrade((tx) =>
+        tx
+          .table<Note, string>('notes')
+          .toCollection()
+          .modify((note) => {
+            note.updatedAt ??= '2026-12-01T08:00:00.000Z'
+          }),
+      )
   }
 }
 

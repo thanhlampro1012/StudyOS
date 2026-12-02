@@ -11,8 +11,10 @@ import type {
   FocusSession,
   Mistake,
   NewFocusSession,
+  NewNote,
   NewSubject,
   Note,
+  NotePatch,
   Profile,
   Subject,
   SubjectPatch,
@@ -33,7 +35,12 @@ export interface SubjectRepository {
 }
 
 export interface NoteRepository {
+  /** Mới sửa gần nhất trước. */
   list(filter?: { subjectId?: string }): Promise<Note[]>
+  getById(id: string): Promise<Note | null>
+  create(input: NewNote): Promise<Note>
+  update(id: string, patch: NotePatch): Promise<Note>
+  remove(id: string): Promise<void>
 }
 
 export interface MistakeRepository {

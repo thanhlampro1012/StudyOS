@@ -101,6 +101,7 @@ export const NoteRowSchema = z
     content_md: z.string(),
     wiki_links: z.array(z.string()),
     tags: z.array(z.string()),
+    updated_at: z.string(),
   })
   .transform((r) =>
     NoteSchema.parse({
@@ -110,6 +111,7 @@ export const NoteRowSchema = z
       contentMd: r.content_md,
       wikiLinks: r.wiki_links,
       tags: r.tags,
+      updatedAt: r.updated_at,
     }),
   )
 

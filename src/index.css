@@ -70,3 +70,30 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
+
+/* Nội dung Markdown (ghi chú) — tự viết thay cho @tailwindcss/typography để khớp theme Warm Dark */
+@layer components {
+  .markdown {
+    @apply text-sm leading-relaxed text-foreground;
+  }
+  .markdown > * + * {
+    @apply mt-3;
+  }
+  .markdown h1 { @apply mt-5 text-xl font-semibold; }
+  .markdown h2 { @apply mt-5 text-lg font-semibold; }
+  .markdown h3 { @apply mt-4 text-base font-semibold; }
+  .markdown ul { @apply list-disc space-y-1 pl-5; }
+  .markdown ol { @apply list-decimal space-y-1 pl-5; }
+  .markdown ul.contains-task-list { @apply list-none pl-1; }
+  .markdown blockquote { @apply border-l-2 border-primary/60 pl-3 text-muted-foreground; }
+  .markdown a { @apply text-sky-300 underline underline-offset-2; }
+  .markdown hr { @apply border-border; }
+  .markdown table { @apply w-full border-collapse text-left; }
+  .markdown th, .markdown td { @apply border border-border px-2 py-1; }
+  .markdown th { @apply bg-secondary font-medium; }
+  .markdown .md-inline-code { @apply rounded bg-secondary px-1.5 py-0.5 font-mono text-[0.85em] text-amber-200; }
+  .markdown .md-wiki-link {
+    @apply rounded bg-primary/15 px-1 text-primary underline decoration-dotted underline-offset-2 hover:bg-primary/25;
+  }
+  .markdown .katex-display { @apply overflow-x-auto overflow-y-hidden py-1; }
+}

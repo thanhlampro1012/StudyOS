@@ -19,33 +19,31 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type IRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type IRepository, type NoteRepository } from './IRepository'
 import {
   AlgoProblemRowSchema,
   FOCUS_SESSION_COLUMNS,
   FocusSessionRowSchema,
   MistakeRowSchema,
-  NoteRowSchema,
   ProfileRowSchema,
   SubjectRowSchema,
   newFocusSessionToRow,
   newSubjectToRow,
   subjectPatchToRow,
 } from './supabase/mappers'
+import { createSupabaseNotes } from './supabase/supabaseNotes'
+import { unwrap } from './supabase/unwrap'
 
 const SUBJECT_COLUMNS =
   'id, code, name, color_hex, exam_date, target_chapters, completed_chapters, xp, is_archived'
 
-/** Kết quả PostgREST: lỗi -> ném ra để TanStack Query xử lý retry/hiển thị. */
-function unwrap<T>(result: { data: T; error: { message: string } | null }): T {
-  if (result.error) throw new Error(result.error.message)
-  return result.data
-}
 
 export class SupabaseRepository implements IRepository {
   readonly mode = 'cloud' as const
 
-  constructor(private readonly client: SupabaseClient) {}
+  constructor(private readonly client: SupabaseClient) {
+    this.notes = createSupabaseNotes(client, () => this.requireUserId())
+  }
 
   private async requireUserId(): Promise<string> {
     const { data, error } = await this.client.auth.getUser()
@@ -108,17 +106,7 @@ export class SupabaseRepository implements IRepository {
     },
   }
 
-  readonly notes = {
-    list: async (filter?: { subjectId?: string }) => {
-      let query = this.client
-        .from('notes')
-        .select('id, subject_id, title, content_md, wiki_links, tags')
-        .order('updated_at', { ascending: false })
-      if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
-      const rows: unknown = unwrap(await query)
-      return z.array(NoteRowSchema).parse(rows)
-    },
-  }
+  readonly notes: NoteRepository
 
   readonly mistakes = {
     list: async (filter?: { subjectId?: string }) => {

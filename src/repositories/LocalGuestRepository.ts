@@ -19,7 +19,8 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type IRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type IRepository, type NoteRepository } from './IRepository'
+import { createGuestNotes } from './guest/guestNotes'
 
 const SEED_VERSION_KEY = 'seedVersion'
 
@@ -29,6 +30,8 @@ export interface LocalGuestRepositoryOptions {
   loadSeed: () => Promise<DemoSeed>
   /** Sinh id cho bản ghi mới — inject được để test cho ra kết quả xác định. */
   generateId?: () => string
+  /** Đồng hồ — inject được để test updatedAt. */
+  now?: () => Date
 }
 
 export class LocalGuestRepository implements IRepository {
@@ -36,12 +39,21 @@ export class LocalGuestRepository implements IRepository {
   private readonly db: StudyOSGuestDb
   private readonly loadSeed: () => Promise<DemoSeed>
   private readonly generateId: () => string
+  private readonly now: () => Date
   private seeding: Promise<void> | null = null
 
   constructor(options: LocalGuestRepositoryOptions) {
     this.db = options.db
     this.loadSeed = options.loadSeed
     this.generateId = options.generateId ?? (() => crypto.randomUUID())
+    this.now = options.now ?? (() => new Date())
+    // Gán trong constructor (không phải field initializer) vì cần this.db đã có giá trị
+    this.notes = createGuestNotes({
+      db: this.db,
+      ready: () => this.ensureSeeded(),
+      generateId: () => this.generateId(),
+      now: () => this.now(),
+    })
   }
 
   /** Đảm bảo dữ liệu demo đã nạp. Gọi nhiều lần đồng thời vẫn chỉ seed một lần. */
@@ -130,15 +142,7 @@ export class LocalGuestRepository implements IRepository {
     },
   }
 
-  readonly notes = {
-    list: async (filter?: { subjectId?: string }) => {
-      await this.ensureSeeded()
-      const subjectId = filter?.subjectId
-      return subjectId
-        ? this.db.notes.where('subjectId').equals(subjectId).toArray()
-        : this.db.notes.toArray()
-    },
-  }
+  readonly notes: NoteRepository
 
   readonly mistakes = {
     list: async (filter?: { subjectId?: string }) => {

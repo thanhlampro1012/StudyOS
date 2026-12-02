@@ -71,10 +71,23 @@ export const NoteSchema = z.object({
   subjectId: z.string().nullable(),
   title: z.string().min(1),
   contentMd: z.string(),
+  /** Tự trích từ contentMd khi lưu (xem lib/wikiLinks.ts) — không nhập tay. */
   wikiLinks: z.array(z.string()),
   tags: z.array(z.string()),
+  updatedAt: z.iso.datetime({ offset: true }),
 })
 export type Note = z.infer<typeof NoteSchema>
+
+export const NewNoteSchema = z.object({
+  subjectId: z.string().nullable(),
+  title: z.string().trim().min(1, 'Ghi chú cần có tiêu đề').max(200),
+  contentMd: z.string().max(200_000).default(''),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+})
+export type NewNote = z.input<typeof NewNoteSchema>
+
+export const NotePatchSchema = NewNoteSchema.partial()
+export type NotePatch = z.input<typeof NotePatchSchema>
 
 export const RootCauseSchema = z.enum([
   'concept_gap',
