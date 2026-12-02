@@ -1,7 +1,7 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
 - **Cập nhật lần cuối:** 2026-12-02
-- **Nhánh Git hiện tại:** `main` (commit mới nhất `40f9dfa`). Quy ước: push lên GitHub ngay sau mỗi commit — **hiện CHƯA có remote**: `gh` chưa đăng nhập, repo public `StudyOS` sẽ được tạo khi chủ dự án đăng nhập (`gh auth login --web`), sau đó push toàn bộ.
+- **Nhánh Git hiện tại:** `main`, remote `origin` = https://github.com/thanhlampro1012/StudyOS (public). Quy ước: push ngay sau mỗi commit (`gh` đã đăng nhập).
 - **Chặng đang thực hiện:** CHẶNG 2 — phần chạy cục bộ đã xong (Môn học CRUD + Daily Pacer, Split Reader, `Alt+N` Quick Capture). Còn Google Drive Picker + Edge Functions OAuth Refresh, **chờ Supabase**. Chặng 0 còn phần Supabase + ghim Taskbar do chủ dự án tự làm.
 
 ## Môi trường
@@ -41,7 +41,6 @@
 
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
-- [ ] **(Chủ dự án tự làm)** Đăng nhập GitHub CLI (`gh auth login --web`) -> Claude tạo repo public `StudyOS` và push toàn bộ commit.
 - [ ] **(Chủ dự án tự làm)** Tạo project Supabase, chạy `database/001_initial_schema.sql` rồi `database/002_auto_create_profile.sql`, bật Google provider, tạo `.env.local` từ `.env.example`. Sau đó thử Cloud Mode (môn học, ghi chú, thẻ, phiên tập trung lên PostgreSQL).
 - [ ] **(Chủ dự án tự làm)** `npm run app` -> cài ứng dụng -> ghim Taskbar (hướng dẫn chi tiết ở `PROGRESS.md` mục 7). Dùng thật Split Reader với giáo trình thật, báo lại chỗ vướng.
 - [ ] **Chặng 2 còn lại (cần Supabase):** Google Drive Picker (scope `drive.file`) + Edge Functions `/google-oauth-exchange` & `/google-drive-token` (AES-256-GCM).

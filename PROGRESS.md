@@ -160,7 +160,7 @@
 | `318e913` | Chặng 0 — Khung PWA, Repository Pattern Dual-Mode, Guest Demo |
 | `cf048cb` | Nhập bộ thiết kế (blueprint), schema PostgreSQL, contracts |
 
-> ⏳ Các commit trên **chưa được đẩy lên GitHub** vì máy chưa đăng nhập GitHub CLI. Khi bạn sẵn sàng, nhắn "push đi" — mình sẽ hướng dẫn đăng nhập 1 lần rồi tự đẩy toàn bộ.
+> Mã nguồn công khai tại **https://github.com/thanhlampro1012/StudyOS** — mỗi commit mới đều được push ngay.
 
 ---
 
