@@ -1,0 +1,164 @@
+/**
+ * Map dòng PostgreSQL (snake_case) <-> domain (camelCase).
+ * Dữ liệu từ mạng là "không tin cậy": luôn parse bằng Zod trước khi đưa lên UI,
+ * nên nếu schema DB lệch với code ta nhận lỗi rõ ràng thay vì `undefined` âm thầm.
+ */
+import { z } from 'zod'
+import {
+  AlgoProblemSchema,
+  MistakeSchema,
+  NoteSchema,
+  ProfileSchema,
+  StudyPresetSchema,
+  SubjectSchema,
+  type NewSubject,
+  type SubjectPatch,
+} from '@/types/domain'
+
+export const SubjectRowSchema = z
+  .object({
+    id: z.string(),
+    code: z.string().nullable(),
+    name: z.string(),
+    color_hex: z.string(),
+    exam_date: z.string().nullable(),
+    target_chapters: z.number(),
+    completed_chapters: z.number(),
+    xp: z.number(),
+    is_archived: z.boolean(),
+  })
+  .transform((r) =>
+    SubjectSchema.parse({
+      id: r.id,
+      code: r.code,
+      name: r.name,
+      colorHex: r.color_hex,
+      examDate: r.exam_date,
+      targetChapters: r.target_chapters,
+      completedChapters: r.completed_chapters,
+      xp: r.xp,
+      isArchived: r.is_archived,
+    }),
+  )
+
+export function newSubjectToRow(input: NewSubject, userId: string) {
+  return {
+    user_id: userId,
+    code: input.code,
+    name: input.name,
+    color_hex: input.colorHex,
+    exam_date: input.examDate,
+    target_chapters: input.targetChapters,
+    completed_chapters: input.completedChapters ?? 0,
+  }
+}
+
+/** Chỉ gửi những cột thực sự thay đổi (PATCH), không ghi đè cả dòng. */
+export function subjectPatchToRow(patch: SubjectPatch): Record<string, unknown> {
+  const columnOf: Record<keyof SubjectPatch, string> = {
+    code: 'code',
+    name: 'name',
+    colorHex: 'color_hex',
+    examDate: 'exam_date',
+    targetChapters: 'target_chapters',
+    completedChapters: 'completed_chapters',
+    xp: 'xp',
+    isArchived: 'is_archived',
+  }
+  const row: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(patch)) {
+    const column = columnOf[key as keyof SubjectPatch]
+    if (column && value !== undefined) row[column] = value
+  }
+  return row
+}
+
+export const ProfileRowSchema = z
+  .object({
+    display_name: z.string(),
+    theme_preference: z.string(),
+    streak_count: z.number(),
+    streak_freezes: z.number(),
+    study_presets_json: z.array(StudyPresetSchema),
+  })
+  .transform((r) =>
+    ProfileSchema.parse({
+      displayName: r.display_name,
+      themePreference: r.theme_preference,
+      streakCount: r.streak_count,
+      streakFreezes: r.streak_freezes,
+      studyPresets: r.study_presets_json,
+    }),
+  )
+
+export const NoteRowSchema = z
+  .object({
+    id: z.string(),
+    subject_id: z.string().nullable(),
+    title: z.string(),
+    content_md: z.string(),
+    wiki_links: z.array(z.string()),
+    tags: z.array(z.string()),
+  })
+  .transform((r) =>
+    NoteSchema.parse({
+      id: r.id,
+      subjectId: r.subject_id,
+      title: r.title,
+      contentMd: r.content_md,
+      wikiLinks: r.wiki_links,
+      tags: r.tags,
+    }),
+  )
+
+export const MistakeRowSchema = z
+  .object({
+    id: z.string(),
+    subject_id: z.string().nullable(),
+    chapter_tag: z.string(),
+    title: z.string(),
+    problem_md: z.string(),
+    wrong_approach_md: z.string().nullable(),
+    correct_solution_md: z.string(),
+    root_cause: z.string(),
+    mastered: z.boolean(),
+  })
+  .transform((r) =>
+    MistakeSchema.parse({
+      id: r.id,
+      subjectId: r.subject_id,
+      chapterTag: r.chapter_tag,
+      title: r.title,
+      problemMd: r.problem_md,
+      wrongApproachMd: r.wrong_approach_md,
+      correctSolutionMd: r.correct_solution_md,
+      rootCause: r.root_cause,
+      mastered: r.mastered,
+    }),
+  )
+
+export const AlgoProblemRowSchema = z
+  .object({
+    id: z.string(),
+    platform: z.string(),
+    external_id: z.string().nullable(),
+    title: z.string(),
+    rating: z.number().nullable(),
+    status: z.string(),
+    tags: z.array(z.string()),
+    time_complexity: z.string().nullable(),
+    space_complexity: z.string().nullable(),
+  })
+  .transform((r) =>
+    AlgoProblemSchema.parse({
+      id: r.id,
+      platform: r.platform,
+      externalId: r.external_id,
+      title: r.title,
+      rating: r.rating,
+      status: r.status,
+      tags: r.tags,
+      timeComplexity: r.time_complexity,
+      spaceComplexity: r.space_complexity,
+    }),
+  )

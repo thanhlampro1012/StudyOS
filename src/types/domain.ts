@@ -1,0 +1,110 @@
+/**
+ * Domain models (camelCase) — kiểu dữ liệu mà UI và mọi Repository dùng chung.
+ * Zod schema là "nguồn sự thật": TypeScript type được suy ra từ schema,
+ * nên validate runtime và type compile-time không bao giờ lệch nhau.
+ * Cột snake_case của PostgreSQL được map sang đây trong `repositories/supabase/mappers.ts`.
+ */
+import { z } from 'zod'
+
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Màu phải có dạng #RRGGBB')
+
+export const AudioMixSchema = z.object({
+  binauralHz: z.number().nonnegative(),
+  binauralGain: z.number().min(0).max(1),
+  brownNoiseGain: z.number().min(0).max(1),
+  rainGain: z.number().min(0).max(1),
+})
+export type AudioMix = z.infer<typeof AudioMixSchema>
+
+export const StudyPresetSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  pomodoroMinutes: z.number().int().positive(),
+  breakMinutes: z.number().int().nonnegative(),
+  zenMode: z.boolean(),
+  audioMix: AudioMixSchema,
+})
+export type StudyPreset = z.infer<typeof StudyPresetSchema>
+
+export const ThemePreferenceSchema = z.enum(['light', 'dark', 'warm-dark'])
+
+export const ProfileSchema = z.object({
+  displayName: z.string().min(1),
+  themePreference: ThemePreferenceSchema,
+  streakCount: z.number().int().nonnegative(),
+  streakFreezes: z.number().int().nonnegative(),
+  studyPresets: z.array(StudyPresetSchema),
+})
+export type Profile = z.infer<typeof ProfileSchema>
+
+export const SubjectSchema = z.object({
+  id: z.string().min(1),
+  code: z.string().nullable(),
+  name: z.string().min(1),
+  colorHex: hexColor,
+  /** Ngày thi dạng ISO `YYYY-MM-DD`, null nếu chưa có lịch thi. */
+  examDate: z.iso.date().nullable(),
+  targetChapters: z.number().int().positive(),
+  completedChapters: z.number().int().nonnegative(),
+  xp: z.number().int().nonnegative(),
+  isArchived: z.boolean(),
+})
+export type Subject = z.infer<typeof SubjectSchema>
+
+/** Dữ liệu người dùng nhập khi tạo môn — id/xp/isArchived do Repository tự sinh. */
+export const NewSubjectSchema = SubjectSchema.pick({
+  code: true,
+  name: true,
+  colorHex: true,
+  examDate: true,
+  targetChapters: true,
+}).extend({ completedChapters: z.number().int().nonnegative().default(0) })
+export type NewSubject = z.input<typeof NewSubjectSchema>
+
+export const SubjectPatchSchema = SubjectSchema.omit({ id: true }).partial()
+export type SubjectPatch = z.infer<typeof SubjectPatchSchema>
+
+export const NoteSchema = z.object({
+  id: z.string().min(1),
+  subjectId: z.string().nullable(),
+  title: z.string().min(1),
+  contentMd: z.string(),
+  wikiLinks: z.array(z.string()),
+  tags: z.array(z.string()),
+})
+export type Note = z.infer<typeof NoteSchema>
+
+export const RootCauseSchema = z.enum([
+  'concept_gap',
+  'misread',
+  'edge_case',
+  'formula_error',
+  'time_pressure',
+  'complexity_tle',
+])
+
+export const MistakeSchema = z.object({
+  id: z.string().min(1),
+  subjectId: z.string().nullable(),
+  chapterTag: z.string().min(1),
+  title: z.string().min(1),
+  problemMd: z.string(),
+  wrongApproachMd: z.string().nullable(),
+  correctSolutionMd: z.string(),
+  rootCause: RootCauseSchema,
+  mastered: z.boolean(),
+})
+export type Mistake = z.infer<typeof MistakeSchema>
+
+export const AlgoProblemSchema = z.object({
+  id: z.string().min(1),
+  platform: z.enum(['codeforces', 'spoj', 'leetcode', 'atcoder', 'kattis', 'custom']),
+  externalId: z.string().nullable(),
+  title: z.string().min(1),
+  rating: z.number().int().nullable(),
+  status: z.enum(['todo', 'attempted', 'solved', 'needs_review']),
+  tags: z.array(z.string()),
+  timeComplexity: z.string().nullable(),
+  spaceComplexity: z.string().nullable(),
+})
+export type AlgoProblem = z.infer<typeof AlgoProblemSchema>

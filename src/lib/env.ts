@@ -1,0 +1,27 @@
+/**
+ * Biến môi trường phía client — validate bằng Zod ngay khi khởi động.
+ * Chỉ chứa khóa CÔNG KHAI (anon key được bảo vệ bởi RLS). Secret không bao giờ có tiền tố VITE_.
+ * Thiếu cấu hình Supabase không làm sập app: Guest Mode vẫn chạy, Cloud Mode bị vô hiệu hóa.
+ */
+import { z } from 'zod'
+
+const PLACEHOLDER = /your-project-id|your-supabase-anon-key/
+
+const SupabaseEnvSchema = z.object({
+  VITE_SUPABASE_URL: z.url().refine((v) => !PLACEHOLDER.test(v)),
+  VITE_SUPABASE_ANON_KEY: z.string().min(20).refine((v) => !PLACEHOLDER.test(v)),
+})
+
+export interface SupabaseConfig {
+  url: string
+  anonKey: string
+}
+
+export function readSupabaseConfig(env: Record<string, unknown>): SupabaseConfig | null {
+  const parsed = SupabaseEnvSchema.safeParse(env)
+  if (!parsed.success) return null
+  return { url: parsed.data.VITE_SUPABASE_URL, anonKey: parsed.data.VITE_SUPABASE_ANON_KEY }
+}
+
+export const supabaseConfig = readSupabaseConfig(import.meta.env)
+export const isCloudConfigured = supabaseConfig !== null

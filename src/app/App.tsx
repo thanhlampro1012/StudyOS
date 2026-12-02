@@ -1,0 +1,68 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { WelcomeScreen } from '@/features/demo-tour/WelcomeScreen'
+import { SubjectsPage } from '@/features/subjects/SubjectsPage'
+import { AppShell } from './AppShell'
+import { RepositoryProvider } from './RepositoryProvider'
+import { AuthProvider, useAuth } from './session/AuthProvider'
+import { useSessionStore } from './session/sessionStore'
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
+  },
+})
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <ModeGate />
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
+  )
+}
+
+/** Quyết định hiển thị màn hình chào hay ứng dụng, dựa trên chế độ + trạng thái đăng nhập. */
+function ModeGate() {
+  const mode = useSessionStore((s) => s.mode)
+  const { status } = useAuth()
+
+  if (mode === null) return <WelcomeScreen />
+  if (mode === 'cloud') {
+    if (status === 'loading') return <Splash />
+    if (status !== 'signed-in') return <WelcomeScreen />
+  }
+
+  return (
+    <RepositoryProvider key={mode} mode={mode}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<SubjectsPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </RepositoryProvider>
+  )
+}
+
+function Splash() {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-background text-muted-foreground">
+      Đang kiểm tra phiên đăng nhập…
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="text-center text-muted-foreground">
+      <p>Trang này chưa tồn tại.</p>
+      <Link to="/" className="text-primary underline">
+        Về trang Môn học
+      </Link>
+    </div>
+  )
+}

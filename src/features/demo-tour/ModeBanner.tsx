@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Cloud, FlaskConical, LogOut, RotateCcw } from 'lucide-react'
+import { useRepository } from '@/app/RepositoryProvider'
+import { useAuth } from '@/app/session/AuthProvider'
+import { useSessionStore } from '@/app/session/sessionStore'
+import { isCloudConfigured } from '@/lib/env'
+import { getGuestRepository } from '@/repositories'
+
+const buttonClass =
+  'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition hover:bg-background/40 disabled:opacity-50'
+
+export function ModeBanner() {
+  const repo = useRepository()
+  return repo.mode === 'guest' ? <GuestBanner /> : <CloudBanner />
+}
+
+function GuestBanner() {
+  const queryClient = useQueryClient()
+  const setMode = useSessionStore((s) => s.setMode)
+  const [resetting, setResetting] = useState(false)
+
+  const resetDemo = async () => {
+    setResetting(true)
+    try {
+      await getGuestRepository().reset()
+      await queryClient.invalidateQueries({ queryKey: ['guest'] })
+    } finally {
+      setResetting(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-sm text-amber-100">
+      <FlaskConical className="size-4 text-amber-300" aria-hidden />
+      <span>
+        <strong className="font-semibold">Demo Mode</strong> — dữ liệu mẫu lưu ngay trên trình duyệt này,
+        không cần mạng.
+      </span>
+      <div className="ml-auto flex gap-1">
+        <button type="button" className={buttonClass} onClick={() => void resetDemo()} disabled={resetting}>
+          <RotateCcw className="size-3.5" aria-hidden />
+          {resetting ? 'Đang đặt lại…' : 'Đặt lại demo'}
+        </button>
+        <button
+          type="button"
+          className={buttonClass}
+          onClick={() => setMode(null)}
+          disabled={!isCloudConfigured}
+          title={isCloudConfigured ? undefined : 'Chưa cấu hình Supabase'}
+        >
+          <Cloud className="size-3.5" aria-hidden />
+          Chuyển Cloud Mode
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function CloudBanner() {
+  const { email, signOut } = useAuth()
+  const setMode = useSessionStore((s) => s.setMode)
+
+  const leaveCloud = async () => {
+    await signOut()
+    setMode(null)
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-card/60 px-4 py-2 text-sm">
+      <Cloud className="size-4 text-sky-300" aria-hidden />
+      <span>
+        <strong className="font-semibold">Cloud Mode</strong>
+        {email && <span className="text-muted-foreground"> · {email}</span>}
+      </span>
+      <div className="ml-auto flex gap-1">
+        <button type="button" className={buttonClass} onClick={() => setMode('guest')}>
+          <FlaskConical className="size-3.5" aria-hidden />
+          Xem Demo
+        </button>
+        <button type="button" className={buttonClass} onClick={() => void leaveCloud()}>
+          <LogOut className="size-3.5" aria-hidden />
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  )
+}

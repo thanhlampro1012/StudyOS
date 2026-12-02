@@ -1,0 +1,72 @@
+/**
+ * Repository Pattern — "hợp đồng" duy nhất giữa UI và tầng dữ liệu.
+ *
+ * TẠI SAO: UI (component, hook TanStack Query) chỉ biết `IRepository`, không biết dữ liệu
+ * nằm ở IndexedDB (Guest Mode) hay PostgreSQL (Cloud Mode). Đổi chế độ = đổi implementation,
+ * không phải sửa một dòng UI nào. Sau này thêm Offline Queue hay API Node.js riêng (v2.0)
+ * cũng chỉ là thêm một implementation mới của interface này.
+ */
+import type {
+  AlgoProblem,
+  Mistake,
+  NewSubject,
+  Note,
+  Profile,
+  Subject,
+  SubjectPatch,
+} from '@/types/domain'
+
+export type DataMode = 'guest' | 'cloud'
+
+export interface ProfileRepository {
+  get(): Promise<Profile | null>
+}
+
+export interface SubjectRepository {
+  /** Môn học chưa lưu trữ, sắp theo ngày thi gần nhất trước. */
+  list(): Promise<Subject[]>
+  getById(id: string): Promise<Subject | null>
+  create(input: NewSubject): Promise<Subject>
+  update(id: string, patch: SubjectPatch): Promise<Subject>
+}
+
+export interface NoteRepository {
+  list(filter?: { subjectId?: string }): Promise<Note[]>
+}
+
+export interface MistakeRepository {
+  list(filter?: { subjectId?: string }): Promise<Mistake[]>
+}
+
+export interface AlgoProblemRepository {
+  list(): Promise<AlgoProblem[]>
+}
+
+export interface IRepository {
+  readonly mode: DataMode
+  readonly profile: ProfileRepository
+  readonly subjects: SubjectRepository
+  readonly notes: NoteRepository
+  readonly mistakes: MistakeRepository
+  readonly algoProblems: AlgoProblemRepository
+}
+
+/**
+ * Lỗi nghiệp vụ dùng chung để UI phân biệt "không tìm thấy" với lỗi mạng/hệ thống.
+ * KHÔNG đặt tên `NotFoundError`: đó là tên DOMException chuẩn của IndexedDB, Dexie sẽ tự
+ * đổi mọi lỗi mang tên này thành `Dexie.NotFoundError` -> mất `instanceof` (đã gặp trong test).
+ */
+export class EntityNotFoundError extends Error {
+  constructor(entity: string, id: string) {
+    super(`${entity} "${id}" không tồn tại`)
+    this.name = 'EntityNotFoundError'
+  }
+}
+
+/** Sắp môn theo ngày thi gần nhất; môn chưa có lịch thi xuống cuối. Dùng chung cho mọi repo. */
+export function compareByExamDate(a: Subject, b: Subject): number {
+  if (a.examDate === b.examDate) return a.name.localeCompare(b.name, 'vi')
+  if (a.examDate === null) return 1
+  if (b.examDate === null) return -1
+  return a.examDate.localeCompare(b.examDate)
+}

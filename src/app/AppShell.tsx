@@ -1,0 +1,103 @@
+/**
+ * Root Layout. Route con render trong <Outlet/>; mọi thứ NGOÀI Outlet (sidebar, banner,
+ * Focus Dock) không bị unmount khi chuyển trang. Chặng 1 sẽ đặt AudioContext + Pomodoro
+ * vào FocusDock ở đây để âm thanh và đồng hồ không bao giờ bị ngắt.
+ */
+import { NavLink, Outlet } from 'react-router'
+import {
+  BarChart3,
+  BookOpenText,
+  Code2,
+  Headphones,
+  LayoutDashboard,
+  Swords,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
+import { cn } from '@/lib/cn'
+import { ModeBanner } from '@/features/demo-tour/ModeBanner'
+
+interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  /** Chặng sẽ ra mắt — hiển thị mờ cho tới khi làm xong. */
+  comingIn?: number
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Môn học', icon: LayoutDashboard },
+  { to: '/focus', label: 'Focus Studio', icon: Headphones, comingIn: 1 },
+  { to: '/reader', label: 'Split Reader', icon: BookOpenText, comingIn: 2 },
+  { to: '/exam', label: 'Thi thử', icon: Swords, comingIn: 3 },
+  { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert, comingIn: 3 },
+  { to: '/algo', label: 'Thuật toán', icon: Code2, comingIn: 3 },
+  { to: '/analytics', label: 'Thống kê', icon: BarChart3, comingIn: 5 },
+]
+
+export function AppShell() {
+  return (
+    <div className="flex h-dvh flex-col bg-background text-foreground">
+      <ModeBanner />
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="Điều hướng chính" className="hidden w-56 shrink-0 border-r border-border p-3 md:block">
+          <p className="mb-4 flex items-center gap-2 px-2 font-semibold">
+            <img src="/favicon.svg" alt="" className="size-6" /> StudyOS
+          </p>
+          <ul className="space-y-0.5">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to}>
+                <SidebarLink item={item} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <main className="min-w-0 flex-1 overflow-y-auto p-6">
+          <Outlet />
+        </main>
+      </div>
+      <FocusDockSlot />
+    </div>
+  )
+}
+
+function SidebarLink({ item }: { item: NavItem }) {
+  const Icon = item.icon
+  if (item.comingIn !== undefined) {
+    return (
+      <span
+        className="flex cursor-not-allowed items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground/60"
+        title={`Ra mắt ở Chặng ${item.comingIn}`}
+      >
+        <Icon className="size-4" aria-hidden />
+        {item.label}
+        <span className="ml-auto text-[10px] uppercase">C{item.comingIn}</span>
+      </span>
+    )
+  }
+  return (
+    <NavLink
+      to={item.to}
+      end
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
+          isActive ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-card hover:text-foreground',
+        )
+      }
+    >
+      <Icon className="size-4" aria-hidden />
+      {item.label}
+    </NavLink>
+  )
+}
+
+/** Chỗ dành sẵn cho Persistent Focus Dock (Chặng 1). */
+function FocusDockSlot() {
+  return (
+    <footer className="flex h-12 shrink-0 items-center gap-2 border-t border-border bg-card/50 px-4 text-xs text-muted-foreground">
+      <Headphones className="size-4" aria-hidden />
+      Focus Dock — sẽ có ở Chặng 1 (Pomodoro + Web Audio chạy xuyên mọi trang)
+    </footer>
+  )
+}
