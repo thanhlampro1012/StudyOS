@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { WelcomeScreen } from '@/features/demo-tour/WelcomeScreen'
@@ -8,6 +9,9 @@ import { AppShell } from './AppShell'
 import { RepositoryProvider } from './RepositoryProvider'
 import { AuthProvider, useAuth } from './session/AuthProvider'
 import { useSessionStore } from './session/sessionStore'
+
+// Lazy route: pdf.js + KaTeX + shiki chỉ tải khi mở Reader -> trang chính nhẹ
+const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,6 +50,14 @@ function ModeGate() {
         <Route element={<AppShell />}>
           <Route index element={<SubjectsPage />} />
           <Route path="focus" element={<FocusStudioPage />} />
+          <Route
+            path="reader"
+            element={
+              <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Đang tải trình đọc…</p>}>
+                <ReaderPage />
+              </Suspense>
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

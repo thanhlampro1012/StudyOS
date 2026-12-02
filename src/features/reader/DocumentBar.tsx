@@ -1,0 +1,92 @@
+/** Thanh trên cùng của Reader: chọn tài liệu, thêm PDF, gắn môn, xóa. */
+import { useRef, useState } from 'react'
+import { FileUp, Trash2 } from 'lucide-react'
+import { useSubjects } from '@/features/subjects/useSubjects'
+import type { LocalDocument } from './lib/localDocuments'
+import { formatBytes, readingProgressPct } from './lib/pdfFile'
+import { useDocumentActions, useLocalDocuments } from './useReaderData'
+
+interface Props {
+  current: LocalDocument | null
+  onSelect: (id: string | null) => void
+}
+
+const selectClass = 'min-w-0 rounded-md border border-border bg-background px-2 py-1 text-sm'
+
+export function DocumentBar({ current, onSelect }: Props) {
+  const docs = useLocalDocuments()
+  const subjects = useSubjects()
+  const actions = useDocumentActions()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const addFiles = async (files: FileList | null) => {
+    setError(null)
+    let lastId: string | null = null
+    for (const file of Array.from(files ?? [])) {
+      try {
+        lastId = (await actions.add.mutateAsync({ file, subjectId: current?.subjectId ?? null })).id
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Không thêm được file')
+      }
+    }
+    if (lastId) onSelect(lastId)
+    if (fileInput.current) fileInput.current.value = '' // cho phép chọn lại cùng file
+  }
+
+  const remove = () => {
+    if (!current || !window.confirm(`Xóa "${current.name}" khỏi máy này? Ghi chú vẫn được giữ.`)) return
+    actions.remove.mutate(current.id)
+    onSelect(null)
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+      <select value={current?.id ?? ''} onChange={(e) => onSelect(e.target.value || null)} aria-label="Chọn tài liệu" className={`${selectClass} max-w-72 flex-1`}>
+        <option value="">— Chọn tài liệu PDF —</option>
+        {docs.data?.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.name} {d.totalPages ? `· ${readingProgressPct(d.lastPage, d.totalPages)}%` : ''}
+          </option>
+        ))}
+      </select>
+
+      {current && (
+        <>
+          <select
+            value={current.subjectId ?? ''}
+            onChange={(e) => actions.setSubject.mutate({ id: current.id, subjectId: e.target.value || null })}
+            aria-label="Môn học của tài liệu"
+            className={selectClass}
+          >
+            <option value="">Không gắn môn</option>
+            {subjects.data?.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-muted-foreground">{formatBytes(current.sizeBytes)}</span>
+          <button type="button" onClick={remove} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive" aria-label="Xóa tài liệu khỏi máy">
+            <Trash2 className="size-4" />
+          </button>
+        </>
+      )}
+
+      <button
+        type="button"
+        onClick={() => fileInput.current?.click()}
+        disabled={actions.add.isPending}
+        className="ml-auto flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+      >
+        <FileUp className="size-4" aria-hidden /> {actions.add.isPending ? 'Đang thêm…' : 'Thêm PDF'}
+      </button>
+      <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => void addFiles(e.target.files)} />
+      {error && (
+        <p role="alert" className="w-full text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

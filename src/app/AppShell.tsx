@@ -3,7 +3,7 @@
  * Focus Dock) không bị unmount khi chuyển trang. Hơn thế nữa, Focus Dock chỉ là phần hiển thị; state thật nằm trong focusStore + audioEngine (singleton)
  * nên âm thanh và đồng hồ không bao giờ bị ngắt, kể cả khi AppShell remount.
  */
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useMatch } from 'react-router'
 import {
   BarChart3,
   BookOpenText,
@@ -32,7 +32,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Môn học', icon: LayoutDashboard },
   { to: '/focus', label: 'Focus Studio', icon: Headphones },
-  { to: '/reader', label: 'Split Reader', icon: BookOpenText, comingIn: 2 },
+  { to: '/reader', label: 'Split Reader', icon: BookOpenText },
   { to: '/exam', label: 'Thi thử', icon: Swords, comingIn: 3 },
   { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert, comingIn: 3 },
   { to: '/algo', label: 'Thuật toán', icon: Code2, comingIn: 3 },
@@ -41,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function AppShell() {
   const zenMode = useFocusStore((s) => s.zenMode)
+  const fullBleed = useMatch('/reader') !== null // Reader chiếm trọn vùng nội dung, tự cuộn từng cột
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       {!zenMode && <ModeBanner />}
@@ -60,7 +61,7 @@ export function AppShell() {
             ))}
           </ul>
         </nav>
-        <main className="min-w-0 flex-1 overflow-y-auto p-6">
+        <main className={cn('min-w-0 flex-1', fullBleed ? 'overflow-hidden' : 'overflow-y-auto p-6')}>
           <Outlet />
         </main>
       </div>
