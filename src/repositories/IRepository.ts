@@ -8,7 +8,9 @@
  */
 import type {
   AlgoProblem,
+  FocusSession,
   Mistake,
+  NewFocusSession,
   NewSubject,
   Note,
   Profile,
@@ -42,6 +44,12 @@ export interface AlgoProblemRepository {
   list(): Promise<AlgoProblem[]>
 }
 
+export interface FocusSessionRepository {
+  create(input: NewFocusSession): Promise<FocusSession>
+  /** Các phiên gần nhất, mới nhất trước. */
+  listRecent(limit: number): Promise<FocusSession[]>
+}
+
 export interface IRepository {
   readonly mode: DataMode
   readonly profile: ProfileRepository
@@ -49,6 +57,7 @@ export interface IRepository {
   readonly notes: NoteRepository
   readonly mistakes: MistakeRepository
   readonly algoProblems: AlgoProblemRepository
+  readonly focusSessions: FocusSessionRepository
 }
 
 /**

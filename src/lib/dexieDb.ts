@@ -5,7 +5,7 @@
  * Đổi cấu trúc index => tăng số version và thêm `.version(n)` mới (không sửa version cũ).
  */
 import Dexie, { type EntityTable } from 'dexie'
-import type { AlgoProblem, Mistake, Note, Profile, Subject } from '@/types/domain'
+import type { AlgoProblem, FocusSession, Mistake, Note, Profile, Subject } from '@/types/domain'
 
 export interface MetaEntry {
   key: string
@@ -24,6 +24,7 @@ export class StudyOSGuestDb extends Dexie {
   notes!: EntityTable<Note, 'id'>
   mistakes!: EntityTable<Mistake, 'id'>
   algoProblems!: EntityTable<AlgoProblem, 'id'>
+  focusSessions!: EntityTable<FocusSession, 'id'>
 
   constructor(name = 'studyos-guest') {
     super(name)
@@ -34,6 +35,10 @@ export class StudyOSGuestDb extends Dexie {
       notes: 'id, subjectId, title',
       mistakes: 'id, subjectId, mastered',
       algoProblems: 'id, status',
+    })
+    // v2 (Chặng 1): nhật ký phiên tập trung. Chỉ khai báo bảng mới, Dexie tự giữ dữ liệu cũ.
+    this.version(2).stores({
+      focusSessions: 'id, startedAt, subjectId',
     })
   }
 }

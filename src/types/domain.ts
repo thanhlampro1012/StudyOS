@@ -12,6 +12,8 @@ export const AudioMixSchema = z.object({
   binauralHz: z.number().nonnegative(),
   binauralGain: z.number().min(0).max(1),
   brownNoiseGain: z.number().min(0).max(1),
+  /** Thêm ở Chặng 1 — mặc định 0 để seed/preset cũ vẫn hợp lệ. */
+  pinkNoiseGain: z.number().min(0).max(1).default(0),
   rainGain: z.number().min(0).max(1),
 })
 export type AudioMix = z.infer<typeof AudioMixSchema>
@@ -108,3 +110,24 @@ export const AlgoProblemSchema = z.object({
   spaceComplexity: z.string().nullable(),
 })
 export type AlgoProblem = z.infer<typeof AlgoProblemSchema>
+
+/** Một phiên Pomodoro/Flowtime đã kết thúc — map tới bảng `focus_sessions`. */
+export const FocusSessionSchema = z.object({
+  id: z.string().min(1),
+  subjectId: z.string().nullable(),
+  mode: z.enum(['pomodoro', 'flowtime']),
+  presetName: z.string().nullable(),
+  plannedMinutes: z.number().int().nonnegative(),
+  actualMinutes: z.number().int().nonnegative(),
+  audioMix: AudioMixSchema.nullable(),
+  /** Session Micro-Log: "Vừa hoàn thành gì?" */
+  microLogDone: z.string().trim().max(280).nullable(),
+  /** Session Micro-Log: "Phiên sau làm tiếp từ đâu?" */
+  microLogNext: z.string().trim().max(280).nullable(),
+  startedAt: z.iso.datetime({ offset: true }),
+  endedAt: z.iso.datetime({ offset: true }),
+})
+export type FocusSession = z.infer<typeof FocusSessionSchema>
+
+export const NewFocusSessionSchema = FocusSessionSchema.omit({ id: true })
+export type NewFocusSession = z.input<typeof NewFocusSessionSchema>

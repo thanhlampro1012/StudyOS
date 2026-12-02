@@ -8,9 +8,13 @@
 import type { StudyOSGuestDb } from '@/lib/dexieDb'
 import type { DemoSeed } from '@/types/seed'
 import {
+  FocusSessionSchema,
+  NewFocusSessionSchema,
   NewSubjectSchema,
   SubjectPatchSchema,
   SubjectSchema,
+  type FocusSession,
+  type NewFocusSession,
   type NewSubject,
   type Subject,
   type SubjectPatch,
@@ -61,7 +65,7 @@ export class LocalGuestRepository implements IRepository {
     const { db } = this
     await db.transaction(
       'rw',
-      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems],
+      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions],
       async () => {
         const current = await db.meta.get(SEED_VERSION_KEY)
         if (current?.value === seed.version) return
@@ -71,6 +75,7 @@ export class LocalGuestRepository implements IRepository {
           db.notes.clear(),
           db.mistakes.clear(),
           db.algoProblems.clear(),
+          db.focusSessions.clear(),
         ])
         await db.profile.put({ key: 'me', ...seed.profile })
         await db.subjects.bulkPut(seed.subjects)
@@ -150,5 +155,16 @@ export class LocalGuestRepository implements IRepository {
       await this.ensureSeeded()
       return this.db.algoProblems.toArray()
     },
+  }
+
+  readonly focusSessions = {
+    create: async (input: NewFocusSession): Promise<FocusSession> => {
+      const session = FocusSessionSchema.parse({ ...NewFocusSessionSchema.parse(input), id: this.generateId() })
+      await this.db.focusSessions.add(session)
+      return session
+    },
+
+    listRecent: async (limit: number): Promise<FocusSession[]> =>
+      this.db.focusSessions.orderBy('startedAt').reverse().limit(limit).toArray(),
   }
 }

@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { WelcomeScreen } from '@/features/demo-tour/WelcomeScreen'
+import { FocusStudioPage } from '@/features/focus-studio/FocusStudioPage'
+import { FocusTicker } from '@/features/focus-studio/FocusTicker'
 import { SubjectsPage } from '@/features/subjects/SubjectsPage'
 import { AppShell } from './AppShell'
 import { RepositoryProvider } from './RepositoryProvider'
@@ -18,6 +20,8 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
+          {/* Ngoài ModeGate: đồng hồ chạy tiếp cả khi đổi chế độ hay ở màn hình chào */}
+          <FocusTicker />
           <ModeGate />
         </BrowserRouter>
       </AuthProvider>
@@ -41,6 +45,7 @@ function ModeGate() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<SubjectsPage />} />
+          <Route path="focus" element={<FocusStudioPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

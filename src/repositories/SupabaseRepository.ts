@@ -10,8 +10,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import {
+  NewFocusSessionSchema,
   NewSubjectSchema,
   SubjectPatchSchema,
+  type FocusSession,
+  type NewFocusSession,
   type NewSubject,
   type Subject,
   type SubjectPatch,
@@ -19,10 +22,13 @@ import {
 import { EntityNotFoundError, compareByExamDate, type IRepository } from './IRepository'
 import {
   AlgoProblemRowSchema,
+  FOCUS_SESSION_COLUMNS,
+  FocusSessionRowSchema,
   MistakeRowSchema,
   NoteRowSchema,
   ProfileRowSchema,
   SubjectRowSchema,
+  newFocusSessionToRow,
   newSubjectToRow,
   subjectPatchToRow,
 } from './supabase/mappers'
@@ -139,6 +145,32 @@ export class SupabaseRepository implements IRepository {
           .order('updated_at', { ascending: false }),
       )
       return z.array(AlgoProblemRowSchema).parse(rows)
+    },
+  }
+
+  readonly focusSessions = {
+    create: async (input: NewFocusSession): Promise<FocusSession> => {
+      const data = NewFocusSessionSchema.parse(input)
+      const userId = await this.requireUserId()
+      const row: unknown = unwrap(
+        await this.client
+          .from('focus_sessions')
+          .insert(newFocusSessionToRow(data, userId))
+          .select(FOCUS_SESSION_COLUMNS)
+          .single(),
+      )
+      return FocusSessionRowSchema.parse(row)
+    },
+
+    listRecent: async (limit: number): Promise<FocusSession[]> => {
+      const rows: unknown = unwrap(
+        await this.client
+          .from('focus_sessions')
+          .select(FOCUS_SESSION_COLUMNS)
+          .order('started_at', { ascending: false })
+          .limit(limit),
+      )
+      return z.array(FocusSessionRowSchema).parse(rows)
     },
   }
 }

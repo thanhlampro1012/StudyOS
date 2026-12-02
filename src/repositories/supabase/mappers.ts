@@ -6,11 +6,13 @@
 import { z } from 'zod'
 import {
   AlgoProblemSchema,
+  FocusSessionSchema,
   MistakeSchema,
   NoteSchema,
   ProfileSchema,
   StudyPresetSchema,
   SubjectSchema,
+  type NewFocusSession,
   type NewSubject,
   type SubjectPatch,
 } from '@/types/domain'
@@ -162,3 +164,53 @@ export const AlgoProblemRowSchema = z
       spaceComplexity: r.space_complexity,
     }),
   )
+
+export const FOCUS_SESSION_COLUMNS =
+  'id, subject_id, mode, preset_name, planned_minutes, actual_minutes, audio_mix_json, micro_log_done, micro_log_next, started_at, ended_at'
+
+export const FocusSessionRowSchema = z
+  .object({
+    id: z.string(),
+    subject_id: z.string().nullable(),
+    mode: z.string(),
+    preset_name: z.string().nullable(),
+    planned_minutes: z.number(),
+    actual_minutes: z.number(),
+    // Cột NOT NULL DEFAULT '{}' -> object rỗng nghĩa là "không bật âm thanh"
+    audio_mix_json: z.record(z.string(), z.unknown()),
+    micro_log_done: z.string().nullable(),
+    micro_log_next: z.string().nullable(),
+    started_at: z.string(),
+    ended_at: z.string(),
+  })
+  .transform((r) =>
+    FocusSessionSchema.parse({
+      id: r.id,
+      subjectId: r.subject_id,
+      mode: r.mode,
+      presetName: r.preset_name,
+      plannedMinutes: r.planned_minutes,
+      actualMinutes: r.actual_minutes,
+      audioMix: Object.keys(r.audio_mix_json).length === 0 ? null : r.audio_mix_json,
+      microLogDone: r.micro_log_done,
+      microLogNext: r.micro_log_next,
+      startedAt: r.started_at,
+      endedAt: r.ended_at,
+    }),
+  )
+
+export function newFocusSessionToRow(input: NewFocusSession, userId: string) {
+  return {
+    user_id: userId,
+    subject_id: input.subjectId,
+    mode: input.mode,
+    preset_name: input.presetName,
+    planned_minutes: input.plannedMinutes,
+    actual_minutes: input.actualMinutes,
+    audio_mix_json: input.audioMix ?? {},
+    micro_log_done: input.microLogDone,
+    micro_log_next: input.microLogNext,
+    started_at: input.startedAt,
+    ended_at: input.endedAt,
+  }
+}
