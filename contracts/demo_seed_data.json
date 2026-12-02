@@ -1,0 +1,180 @@
+{
+  "meta": {
+    "mode": "guest_demo",
+    "version": "1.0.0",
+    "studentLabel": "Demo Student (Năm 2 CNTT)"
+  },
+  "profile": {
+    "displayName": "Demo Learner",
+    "themePreference": "warm-dark",
+    "streakCount": 12,
+    "streakFreezes": 2,
+    "studyPresets": [
+      {
+        "id": "preset_late_night",
+        "name": "Học khuya tập trung sâu",
+        "pomodoroMinutes": 50,
+        "breakMinutes": 10,
+        "zenMode": true,
+        "audioMix": {
+          "binauralHz": 40,
+          "binauralGain": 0.15,
+          "brownNoiseGain": 0.3,
+          "rainGain": 0.2
+        }
+      },
+      {
+        "id": "preset_algo_grind",
+        "name": "Cày Thuật toán",
+        "pomodoroMinutes": 45,
+        "breakMinutes": 10,
+        "zenMode": false,
+        "audioMix": {
+          "binauralHz": 16,
+          "binauralGain": 0.12,
+          "brownNoiseGain": 0.25,
+          "rainGain": 0.0
+        }
+      },
+      {
+        "id": "preset_exam_crunch",
+        "name": "Nước rút trước kỳ thi",
+        "pomodoroMinutes": 35,
+        "breakMinutes": 5,
+        "zenMode": true,
+        "audioMix": {
+          "binauralHz": 10,
+          "binauralGain": 0.1,
+          "brownNoiseGain": 0.35,
+          "rainGain": 0.15
+        }
+      }
+    ]
+  },
+  "subjects": [
+    {
+      "id": "sub_dsa",
+      "code": "CS201",
+      "name": "Cấu trúc dữ liệu & Giải thuật",
+      "colorHex": "#6366F1",
+      "examDate": "2027-01-12",
+      "targetChapters": 10,
+      "completedChapters": 7,
+      "xp": 1850
+    },
+    {
+      "id": "sub_net",
+      "code": "CS204",
+      "name": "Mạng máy tính",
+      "colorHex": "#0EA5E9",
+      "examDate": "2027-01-08",
+      "targetChapters": 8,
+      "completedChapters": 5,
+      "xp": 1340
+    },
+    {
+      "id": "sub_calc",
+      "code": "MTH202",
+      "name": "Xác suất & Thống kê",
+      "colorHex": "#F59E0B",
+      "examDate": "2027-01-16",
+      "targetChapters": 7,
+      "completedChapters": 4,
+      "xp": 980
+    },
+    {
+      "id": "sub_eng",
+      "code": "ENG210",
+      "name": "Tiếng Anh học thuật (IELTS)",
+      "colorHex": "#10B981",
+      "examDate": "2027-03-01",
+      "targetChapters": 12,
+      "completedChapters": 6,
+      "xp": 1520
+    }
+  ],
+  "notes": [
+    {
+      "id": "note_dijkstra",
+      "subjectId": "sub_dsa",
+      "title": "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?",
+      "contentMd": "## Tóm tắt nhanh\n- **Dijkstra**: Đồ thị trọng số không âm, độ phức tạp $O((V + E) \\log V)$ với `priority_queue`.\n- **Bellman-Ford**: Xử lý được cạnh âm và phát hiện chu trình âm, độ phức tạp $O(V \\cdot E)$.\n\nLiên kết liên quan: [[Định tuyến OSPF trong Mạng máy tính]]",
+      "wikiLinks": [
+        "Định tuyến OSPF trong Mạng máy tính"
+      ],
+      "tags": [
+        "Graph",
+        "Shortest-Path"
+      ]
+    },
+    {
+      "id": "note_ospf",
+      "subjectId": "sub_net",
+      "title": "Định tuyến OSPF trong Mạng máy tính",
+      "contentMd": "## Liên hệ thực tế\nGiao thức định tuyến **OSPF** (Link-State) sử dụng chính thuật toán [[Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?]] để tìm đường đi ngắn nhất trên đồ thị router.",
+      "wikiLinks": [
+        "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?"
+      ],
+      "tags": [
+        "Routing",
+        "OSPF",
+        "Network-Layer"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "id": "mis_01",
+      "subjectId": "sub_dsa",
+      "chapterTag": "Graph",
+      "title": "Quên kiểm tra khoảng cách cũ trong hàng đợi ưu tiên Dijkstra",
+      "problemMd": "Bị TLE trên đồ thị dày $V = 10^5, E = 2\\cdot 10^5$.",
+      "wrongApproachMd": "Không bỏ qua cặp `(d, u)` khi `d > dist[u]` khiến vòng lặp duyệt lại cạnh kề nhiều lần.",
+      "correctSolutionMd": "Thêm ngay dòng `if (d > dist[u]) continue;` ngay sau khi `pq.pop()`.",
+      "rootCause": "complexity_tle",
+      "mastered": false
+    },
+    {
+      "id": "mis_02",
+      "subjectId": "sub_net",
+      "chapterTag": "Chương 4: IPv4 & VLSM",
+      "title": "Chia VLSM không sắp xếp yêu cầu host giảm dần",
+      "problemMd": "Phân bổ subnet cho 3 phòng ban (100, 25, 50 host) bị chồng lấn dải địa chỉ.",
+      "wrongApproachMd": "Chia theo thứ tự đề bài cho (100 -> 25 -> 50).",
+      "correctSolutionMd": "Luôn sắp xếp giảm dần (100 -> 50 -> 25) trước khi cấp phát từng block IP.",
+      "rootCause": "concept_gap",
+      "mastered": false
+    }
+  ],
+  "algoProblems": [
+    {
+      "id": "algo_01",
+      "platform": "codeforces",
+      "externalId": "CF-20C",
+      "title": "Dijkstra?",
+      "rating": 1900,
+      "status": "solved",
+      "tags": [
+        "graphs",
+        "shortest paths"
+      ],
+      "timeComplexity": "O((V + E) log V)",
+      "spaceComplexity": "O(V + E)"
+    },
+    {
+      "id": "algo_02",
+      "platform": "codeforces",
+      "externalId": "CF-1899C",
+      "title": "Yarik and Array",
+      "rating": 1100,
+      "status": "needs_review",
+      "tags": [
+        "dp",
+        "greedy",
+        "two pointers"
+      ],
+      "timeComplexity": "O(N)",
+      "spaceComplexity": "O(1)"
+    }
+  ]
+}

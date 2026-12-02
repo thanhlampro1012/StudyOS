@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.0",
+  "deckType": "exam_bank",
+  "title": "Ôn tập Mạng máy tính — Chia mạng con VLSM & Tầng Giao vận",
+  "subjectCode": "NET201",
+  "timeLimitMinutes": 15,
+  "author": "StudyOS Starter",
+  "tags": [
+    "VLSM",
+    "TCP",
+    "UDP",
+    "Subnetting"
+  ],
+  "items": [
+    {
+      "id": "net_q01",
+      "chapterTag": "Chương 4: IPv4 & VLSM",
+      "questionType": "single_choice",
+      "promptMd": "Cho mạng `192.168.10.0/24`. Để cấp đủ địa chỉ cho một phòng lab cần tối thiểu **50 host**, ta nên chọn subnet mask nào theo VLSM?",
+      "options": [
+        "/25 (126 host)",
+        "/26 (62 host)",
+        "/27 (30 host)",
+        "/28 (14 host)"
+      ],
+      "correctAnswer": 1,
+      "explanationMd": "Ta cần $2^h - 2 \\ge 50 \\Rightarrow h = 6$ bit host ($2^6 - 2 = 62$ host). Số bit mạng là $32 - 6 = 26$, tức `/26` (`255.255.255.192`).",
+      "difficulty": 2
+    },
+    {
+      "id": "net_q02",
+      "chapterTag": "Chương 3: Transport Layer",
+      "questionType": "single_choice",
+      "promptMd": "Trong quy trình bắt tay 3 bước (3-Way Handshake) của TCP, thứ tự cờ (flags) gửi đi là gì?",
+      "options": [
+        "SYN -> ACK -> FIN",
+        "SYN -> SYN-ACK -> ACK",
+        "ACK -> SYN-ACK -> SYN",
+        "SYN -> RST -> ACK"
+      ],
+      "correctAnswer": 1,
+      "explanationMd": "Client gửi `SYN`, Server phản hồi `SYN-ACK`, và Client hoàn tất thiết lập kết nối bằng `ACK`.",
+      "difficulty": 1
+    },
+    {
+      "id": "net_q03",
+      "chapterTag": "Chương 4: IPv4 & VLSM",
+      "questionType": "short_answer",
+      "promptMd": "Địa chỉ Broadcast của mạng con `10.0.4.64/26` là gì?",
+      "correctAnswer": "10.0.4.127",
+      "explanationMd": "Mạng `/26` có bước nhảy (block size) là $256 - 192 = 64$. Mạng bắt đầu từ `.64` đến `.127`, nên Broadcast là `10.0.4.127`.",
+      "difficulty": 3
+    }
+  ]
+}
