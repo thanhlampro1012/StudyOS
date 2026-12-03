@@ -9,6 +9,7 @@ import {
   BookOpenText,
   Code2,
   Headphones,
+  Layers,
   LayoutDashboard,
   Swords,
   TriangleAlert,
@@ -20,6 +21,7 @@ import { ModeBanner } from '@/features/demo-tour/ModeBanner'
 import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
+import { useDueCount } from '@/features/review/useReview'
 
 interface NavItem {
   to: string
@@ -27,12 +29,15 @@ interface NavItem {
   icon: LucideIcon
   /** Chặng sẽ ra mắt — hiển thị mờ cho tới khi làm xong. */
   comingIn?: number
+  /** Hiện số đếm (vd. thẻ đến hạn) bên phải. */
+  badge?: 'due-cards'
 }
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Môn học', icon: LayoutDashboard },
   { to: '/focus', label: 'Focus Studio', icon: Headphones },
   { to: '/reader', label: 'Split Reader', icon: BookOpenText },
+  { to: '/review', label: 'Ôn thẻ', icon: Layers, badge: 'due-cards' },
   { to: '/exam', label: 'Thi thử', icon: Swords, comingIn: 3 },
   { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert, comingIn: 3 },
   { to: '/algo', label: 'Thuật toán', icon: Code2, comingIn: 3 },
@@ -99,6 +104,17 @@ function SidebarLink({ item }: { item: NavItem }) {
     >
       <Icon className="size-4" aria-hidden />
       {item.label}
+      {item.badge === 'due-cards' && <DueBadge />}
     </NavLink>
+  )
+}
+
+function DueBadge() {
+  const due = useDueCount()
+  if (!due.data) return null
+  return (
+    <span className="ml-auto rounded-full bg-primary/15 px-1.5 text-[11px] font-medium tabular-nums text-primary" aria-label={`${due.data} thẻ đến hạn`}>
+      {due.data > 99 ? '99+' : due.data}
+    </span>
   )
 }

@@ -25,6 +25,17 @@ export default function ReaderPage() {
 
   const select = (id: string | null) => setParams(id ? { doc: id } : {}, { replace: true })
 
+  // ?page=12 (mở từ thẻ ôn tập): nhảy tới trang đó MỘT lần rồi xóa khỏi URL,
+  // để F5 sau đó vẫn về trang đọc gần nhất chứ không bị kẹt ở trang 12.
+  const [jump, setJump] = useState<{ doc: string; page: number } | null>(null)
+  const pageParam = Number(params.get('page'))
+  useEffect(() => {
+    if (!docId || !(pageParam > 0)) return
+    setJump({ doc: docId, page: Math.floor(pageParam) })
+    setParams({ doc: docId }, { replace: true })
+  }, [docId, pageParam, setParams])
+  const jumpPage = jump && jump.doc === current?.id ? jump.page : null
+
   // Mở Reader lần đầu: tự mở tài liệu đọc gần nhất
   useEffect(() => {
     if (!docId && docs.data?.[0]) setParams({ doc: docs.data[0].id }, { replace: true })
@@ -35,7 +46,7 @@ export default function ReaderPage() {
       <DocumentBar current={current} onSelect={select} />
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-1">
         <section className="min-h-0 border-b border-border lg:border-b-0 lg:border-r" aria-label="Tài liệu PDF">
-          {current ? <PdfPane key={current.id} doc={current} /> : <EmptyPdf hasDocs={(docs.data?.length ?? 0) > 0} />}
+          {current ? <PdfPane key={`${current.id}-${jumpPage ?? ''}`} doc={current} initialPage={jumpPage ?? current.lastPage} /> : <EmptyPdf hasDocs={(docs.data?.length ?? 0) > 0} />}
         </section>
         <section className="min-h-0" aria-label="Ghi chú">
           <NotesPanel subjectId={current?.subjectId ?? null} />
@@ -45,11 +56,11 @@ export default function ReaderPage() {
   )
 }
 
-function PdfPane({ doc }: { doc: LocalDocument }) {
+function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number }) {
   const data = useDocumentData(doc.id)
   const pdf = usePdfDocument(data.data ?? null)
   const { saveProgress } = useDocumentActions()
-  const [page, setPage] = useState(doc.lastPage)
+  const [page, setPage] = useState(initialPage)
   const saveTimer = useRef<number | undefined>(undefined)
   const capture = useQuickCaptureShortcut(pdf.status === 'ready')
   const cards = useDocumentCards(doc.id)
@@ -71,7 +82,10 @@ function PdfPane({ doc }: { doc: LocalDocument }) {
 
   // Lần đầu mở: ghi tổng số trang (để hiện % tiến độ)
   useEffect(() => {
-    if (pdf.status === 'ready' && doc.totalPages !== pdf.pdf.numPages) void saveProgress(doc.id, page, pdf.pdf.numPages)
+    // + khi mở bằng ?page= : ghi trang vừa nhảy tới làm trang đọc gần nhất
+    if (pdf.status === 'ready' && (doc.totalPages !== pdf.pdf.numPages || page !== doc.lastPage)) {
+      void saveProgress(doc.id, Math.min(page, pdf.pdf.numPages), pdf.pdf.numPages)
+    }
   }, [pdf.status]) // chỉ chạy khi PDF vừa mở xong
 
   if (data.isError || pdf.status === 'error') {

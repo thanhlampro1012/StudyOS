@@ -98,6 +98,7 @@ export class LocalGuestRepository implements IRepository {
         await db.notes.bulkPut(seed.notes)
         await db.mistakes.bulkPut(seed.mistakes)
         await db.algoProblems.bulkPut(seed.algoProblems)
+        await db.cards.bulkPut(seed.cards)
         await db.meta.put({ key: SEED_VERSION_KEY, value: seed.version })
       },
     )

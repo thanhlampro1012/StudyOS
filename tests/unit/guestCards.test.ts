@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import Dexie from 'dexie'
 import rawSeed from '@contracts/demo_seed_data.json'
 import { StudyOSGuestDb } from '@/lib/dexieDb'
+import { EntityNotFoundError } from '@/repositories/IRepository'
 import { LocalGuestRepository } from '@/repositories/LocalGuestRepository'
 import { CardRowSchema } from '@/repositories/supabase/supabaseCards'
 import { parseDemoSeed } from '@/types/seed'
@@ -9,14 +10,18 @@ import { parseDemoSeed } from '@/types/seed'
 const dbs: Dexie[] = []
 let counter = 0
 
-function setup() {
+function setup({ withDemoCards = false } = {}) {
   const db = new StudyOSGuestDb(`cards-test-${++counter}`)
   dbs.push(db)
   let t = Date.UTC(2027, 0, 1, 8)
   let n = 0
   const repo = new LocalGuestRepository({
     db,
-    loadSeed: async () => parseDemoSeed(rawSeed),
+    // Mặc định bỏ thẻ demo để test CRUD độc lập với nội dung seed
+    loadSeed: async () => {
+      const seed = parseDemoSeed(rawSeed)
+      return withDemoCards ? seed : { ...seed, cards: [] }
+    },
     generateId: () => `card_${++n}`,
     now: () => new Date((t += 60_000)), // mỗi lần gọi tiến 1 phút
   })
@@ -79,11 +84,58 @@ describe('Guest SM-2 cards', () => {
     expect(await repo.cards.countDue(new Date(Date.UTC(2027, 0, 2)))).toBe(2)
   })
 
-  it('reset dữ liệu demo xóa cả thẻ khách tự tạo', async () => {
+  it('listDue: chỉ thẻ đến hạn, hạn sớm nhất trước, lọc môn + giới hạn số lượng', async () => {
     const { repo } = setup()
+    const a = await repo.cards.create({ ...capture, frontMd: 'A', backMd: 'a' }) // 08:01
+    const b = await repo.cards.create({ ...capture, subjectId: 'sub_dsa', frontMd: 'B', backMd: 'b' }) // 08:02
+    const c = await repo.cards.create({ ...capture, frontMd: 'C', backMd: 'c' }) // 08:03
+    // Đẩy A ra tương lai -> không còn đến hạn
+    await repo.cards.saveReview(a.id, {
+      easeFactor: 2.5,
+      intervalDays: 1,
+      repetitions: 1,
+      nextReviewAt: '2027-01-02T08:00:00.000Z',
+      lastReviewedAt: '2027-01-01T09:00:00.000Z',
+    })
+    const at = new Date(Date.UTC(2027, 0, 1, 12))
+    expect((await repo.cards.listDue({ at, limit: 10 })).map((x) => x.id)).toEqual([b.id, c.id])
+    expect((await repo.cards.listDue({ at, limit: 1 })).map((x) => x.id)).toEqual([b.id])
+    expect((await repo.cards.listDue({ at, limit: 10, subjectId: 'sub_net' })).map((x) => x.id)).toEqual([c.id])
+  })
+
+  it('saveReview: chỉ đổi trường SM-2, giữ nội dung; thẻ không tồn tại -> lỗi', async () => {
+    const { repo } = setup()
+    const card = await repo.cards.create({ ...capture, frontMd: 'Q', backMd: 'A' })
+    const saved = await repo.cards.saveReview(card.id, {
+      easeFactor: 2.36,
+      intervalDays: 6,
+      repetitions: 2,
+      nextReviewAt: '2027-01-07T08:00:00.000Z',
+      lastReviewedAt: '2027-01-01T08:00:00.000Z',
+    })
+    expect(saved).toMatchObject({ frontMd: 'Q', sourcePage: 12, easeFactor: 2.36, intervalDays: 6, repetitions: 2 })
+    await expect(
+      repo.cards.saveReview(card.id, { ...saved, lastReviewedAt: saved.nextReviewAt, easeFactor: 1.1 }),
+    ).rejects.toThrow() // EF < 1.3 bị Zod chặn
+    await expect(
+      repo.cards.saveReview('khong-co', { ...saved, lastReviewedAt: saved.nextReviewAt }),
+    ).rejects.toBeInstanceOf(EntityNotFoundError)
+  })
+
+  it('Demo: nạp sẵn thẻ mẫu, tất cả đã đến hạn để nhà tuyển dụng ôn thử ngay', async () => {
+    const { repo } = setup({ withDemoCards: true })
+    const all = await repo.cards.list()
+    expect(all.length).toBeGreaterThanOrEqual(6)
+    expect(new Set(all.map((c) => c.subjectId))).toEqual(new Set(['sub_net', 'sub_dsa', 'sub_calc', 'sub_eng']))
+    expect(await repo.cards.countDue(new Date(Date.UTC(2026, 11, 2)))).toBe(all.length)
+  })
+
+  it('reset dữ liệu demo xóa thẻ khách tự tạo, nạp lại thẻ mẫu', async () => {
+    const { repo } = setup({ withDemoCards: true })
+    const before = (await repo.cards.list()).length
     await repo.cards.create({ ...capture, frontMd: 'Q', backMd: 'A' })
     await repo.reset()
-    expect(await repo.cards.list()).toEqual([])
+    expect(await repo.cards.list()).toHaveLength(before)
   })
 })
 

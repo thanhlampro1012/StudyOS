@@ -30,6 +30,15 @@ export const ReviewCardSchema = z.object({
 })
 export type ReviewCard = z.infer<typeof ReviewCardSchema>
 
+/** Kết quả một lần ôn — chỉ các trường SM-2 được phép đổi. */
+export const ReviewResultSchema = ReviewCardSchema.pick({
+  easeFactor: true,
+  intervalDays: true,
+  repetitions: true,
+  nextReviewAt: true,
+}).extend({ lastReviewedAt: z.iso.datetime({ offset: true }) })
+export type ReviewResult = z.infer<typeof ReviewResultSchema>
+
 export const NewReviewCardSchema = z.object({
   subjectId: z.string().nullable(),
   sourceType: CardSourceSchema.default('flashcard'),

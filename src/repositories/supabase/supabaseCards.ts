@@ -4,8 +4,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import { NewReviewCardSchema, ReviewCardSchema } from '@/types/cards'
-import type { CardRepository } from '../IRepository'
+import { NewReviewCardSchema, ReviewCardSchema, ReviewResultSchema } from '@/types/cards'
+import { EntityNotFoundError, type CardRepository } from '../IRepository'
 import { unwrap } from './unwrap'
 
 const COLUMNS =
@@ -64,6 +64,39 @@ export function createSupabaseCards(client: SupabaseClient, requireUserId: () =>
         .lte('next_review_at', at.toISOString())
       if (error) throw new Error(error.message)
       return count ?? 0
+    },
+
+    async listDue({ at, limit, subjectId }) {
+      // Dùng đúng index idx_sm2_user_due (user_id, next_review_at)
+      let query = client
+        .from('sm2_cards')
+        .select(COLUMNS)
+        .lte('next_review_at', at.toISOString())
+        .order('next_review_at', { ascending: true })
+        .limit(limit)
+      if (subjectId) query = query.eq('subject_id', subjectId)
+      const rows: unknown = unwrap(await query)
+      return z.array(CardRowSchema).parse(rows)
+    },
+
+    async saveReview(id, result) {
+      const r = ReviewResultSchema.parse(result)
+      const row: unknown = unwrap(
+        await client
+          .from('sm2_cards')
+          .update({
+            ease_factor: r.easeFactor,
+            interval_days: r.intervalDays,
+            repetitions: r.repetitions,
+            next_review_at: r.nextReviewAt,
+            last_reviewed_at: r.lastReviewedAt,
+          })
+          .eq('id', id)
+          .select(COLUMNS)
+          .maybeSingle(),
+      )
+      if (row === null) throw new EntityNotFoundError('Card', id)
+      return CardRowSchema.parse(row)
     },
 
     async create(input) {

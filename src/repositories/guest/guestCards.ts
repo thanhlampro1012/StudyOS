@@ -1,7 +1,7 @@
 /** Thẻ SM-2 trên IndexedDB (Guest Mode). */
 import type { StudyOSGuestDb } from '@/lib/dexieDb'
-import { NewReviewCardSchema, ReviewCardSchema, freshCardState, type ReviewCard } from '@/types/cards'
-import type { CardRepository } from '../IRepository'
+import { NewReviewCardSchema, ReviewCardSchema, ReviewResultSchema, freshCardState, type ReviewCard } from '@/types/cards'
+import { EntityNotFoundError, type CardRepository } from '../IRepository'
 
 interface Deps {
   db: StudyOSGuestDb
@@ -26,6 +26,26 @@ export function createGuestCards({ db, ready, generateId, now }: Deps): CardRepo
     async countDue(at) {
       await ready()
       return db.cards.where('nextReviewAt').belowOrEqual(at.toISOString()).count()
+    },
+
+    async listDue({ at, limit, subjectId }) {
+      await ready()
+      // Index nextReviewAt đã sắp sẵn tăng dần -> hạn sớm nhất trước, không cần sort
+      const due = db.cards.where('nextReviewAt').belowOrEqual(at.toISOString())
+      const filtered = subjectId ? due.filter((c) => c.subjectId === subjectId) : due
+      return filtered.limit(limit).toArray()
+    },
+
+    async saveReview(id, result) {
+      await ready()
+      const changes = ReviewResultSchema.parse(result)
+      return db.transaction('rw', db.cards, async () => {
+        const existing = await db.cards.get(id)
+        if (!existing) throw new EntityNotFoundError('Card', id)
+        const updated = ReviewCardSchema.parse({ ...existing, ...changes })
+        await db.cards.put(updated)
+        return updated
+      })
     },
 
     async create(input) {

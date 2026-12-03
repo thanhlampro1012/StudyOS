@@ -4,6 +4,7 @@
  * Seed được phép thiếu một số trường (vd: `code`, `isArchived`) — ta điền mặc định khi chuẩn hóa.
  */
 import { z } from 'zod'
+import { ReviewCardSchema, SM2_DEFAULT_EASE, type ReviewCard } from './cards'
 import {
   AlgoProblemSchema,
   MistakeSchema,
@@ -38,6 +39,20 @@ const SeedAlgoProblemSchema = AlgoProblemSchema.extend({
   spaceComplexity: z.string().nullable().default(null),
 })
 
+/** Thẻ demo: chỉ cần nội dung, trạng thái SM-2 mặc định = thẻ mới đã đến hạn (mốc cố định -> luôn đến hạn). */
+const SEED_CARD_TIME = '2026-11-30T08:00:00.000Z'
+const SeedCardSchema = ReviewCardSchema.extend({
+  sourceType: ReviewCardSchema.shape.sourceType.default('flashcard'),
+  sourceRefId: z.string().nullable().default(null),
+  sourcePage: z.number().int().positive().nullable().default(null),
+  easeFactor: z.number().min(1.3).default(SM2_DEFAULT_EASE),
+  intervalDays: z.number().int().nonnegative().default(0),
+  repetitions: z.number().int().nonnegative().default(0),
+  nextReviewAt: z.iso.datetime({ offset: true }).default(SEED_CARD_TIME),
+  lastReviewedAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  createdAt: z.iso.datetime({ offset: true }).default(SEED_CARD_TIME),
+})
+
 export const DemoSeedSchema = z.object({
   meta: z.object({
     mode: z.literal('guest_demo'),
@@ -49,6 +64,8 @@ export const DemoSeedSchema = z.object({
   notes: z.array(SeedNoteSchema),
   mistakes: z.array(SeedMistakeSchema),
   algoProblems: z.array(SeedAlgoProblemSchema),
+  /** Thêm ở Chặng 3 — tùy chọn để seed cũ vẫn hợp lệ. */
+  cards: z.array(SeedCardSchema).default([]),
 })
 
 /** Kết quả sau khi parse: mọi trường mặc định đã được điền -> đúng kiểu domain. */
@@ -60,6 +77,7 @@ export interface DemoSeed {
   notes: Note[]
   mistakes: Mistake[]
   algoProblems: AlgoProblem[]
+  cards: ReviewCard[]
 }
 
 /** Validate dữ liệu seed thô (unknown) -> DemoSeed. Ném ZodError nếu sai hợp đồng. */
@@ -73,5 +91,6 @@ export function parseDemoSeed(raw: unknown): DemoSeed {
     notes: seed.notes,
     mistakes: seed.mistakes,
     algoProblems: seed.algoProblems,
+    cards: seed.cards,
   }
 }

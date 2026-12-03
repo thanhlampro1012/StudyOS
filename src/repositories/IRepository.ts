@@ -19,7 +19,7 @@ import type {
   Subject,
   SubjectPatch,
 } from '@/types/domain'
-import type { NewReviewCard, ReviewCard } from '@/types/cards'
+import type { NewReviewCard, ReviewCard, ReviewResult } from '@/types/cards'
 
 export type DataMode = 'guest' | 'cloud'
 
@@ -63,7 +63,11 @@ export interface CardRepository {
   list(filter?: { subjectId?: string; sourceRefId?: string }): Promise<ReviewCard[]>
   /** Số thẻ đến hạn ôn tại thời điểm `at`. */
   countDue(at: Date): Promise<number>
+  /** Thẻ đến hạn (nextReviewAt <= at), hạn sớm nhất trước. */
+  listDue(query: { at: Date; limit: number; subjectId?: string }): Promise<ReviewCard[]>
   create(input: NewReviewCard): Promise<ReviewCard>
+  /** Lưu kết quả một lần ôn (trạng thái SM-2 mới do `lib/sm2.ts` tính). */
+  saveReview(id: string, result: ReviewResult): Promise<ReviewCard>
   remove(id: string): Promise<void>
 }
 
