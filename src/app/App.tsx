@@ -13,6 +13,7 @@ import { useSessionStore } from './session/sessionStore'
 // Lazy route: pdf.js + KaTeX + shiki chỉ tải khi mở Reader -> trang chính nhẹ
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'))
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'))
+const MistakesPage = lazy(() => import('@/features/mistakes/MistakesPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,6 +65,14 @@ function ModeGate() {
             element={
               <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>
                 <ReviewPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="mistakes"
+            element={
+              <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>
+                <MistakesPage />
               </Suspense>
             }
           />

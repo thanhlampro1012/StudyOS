@@ -19,12 +19,11 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
 import {
   AlgoProblemRowSchema,
   FOCUS_SESSION_COLUMNS,
   FocusSessionRowSchema,
-  MistakeRowSchema,
   ProfileRowSchema,
   SubjectRowSchema,
   newFocusSessionToRow,
@@ -32,6 +31,7 @@ import {
   subjectPatchToRow,
 } from './supabase/mappers'
 import { createSupabaseCards } from './supabase/supabaseCards'
+import { createSupabaseMistakes } from './supabase/supabaseMistakes'
 import { createSupabaseNotes } from './supabase/supabaseNotes'
 import { unwrap } from './supabase/unwrap'
 
@@ -45,6 +45,7 @@ export class SupabaseRepository implements IRepository {
   constructor(private readonly client: SupabaseClient) {
     this.notes = createSupabaseNotes(client, () => this.requireUserId())
     this.cards = createSupabaseCards(client, () => this.requireUserId())
+    this.mistakes = createSupabaseMistakes(client, () => this.requireUserId())
   }
 
   private async requireUserId(): Promise<string> {
@@ -111,19 +112,7 @@ export class SupabaseRepository implements IRepository {
   readonly notes: NoteRepository
   readonly cards: CardRepository
 
-  readonly mistakes = {
-    list: async (filter?: { subjectId?: string }) => {
-      let query = this.client
-        .from('mistake_vault')
-        .select(
-          'id, subject_id, chapter_tag, title, problem_md, wrong_approach_md, correct_solution_md, root_cause, mastered',
-        )
-        .order('created_at', { ascending: false })
-      if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
-      const rows: unknown = unwrap(await query)
-      return z.array(MistakeRowSchema).parse(rows)
-    },
-  }
+  readonly mistakes: MistakeRepository
 
   readonly algoProblems = {
     list: async () => {

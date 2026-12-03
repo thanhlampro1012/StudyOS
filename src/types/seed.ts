@@ -30,6 +30,8 @@ const SeedNoteSchema = NoteSchema.extend({
 
 const SeedMistakeSchema = MistakeSchema.extend({
   wrongApproachMd: z.string().nullable().default(null),
+  sourceAttemptId: z.string().nullable().default(null),
+  createdAt: z.iso.datetime({ offset: true }).default('2026-11-25T08:00:00.000Z'),
 })
 
 const SeedAlgoProblemSchema = AlgoProblemSchema.extend({

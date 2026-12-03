@@ -10,6 +10,8 @@ import type {
   AlgoProblem,
   FocusSession,
   Mistake,
+  MistakePatch,
+  NewMistake,
   NewFocusSession,
   NewNote,
   NewSubject,
@@ -45,7 +47,11 @@ export interface NoteRepository {
 }
 
 export interface MistakeRepository {
+  /** Mới ghi nhận gần nhất trước. */
   list(filter?: { subjectId?: string }): Promise<Mistake[]>
+  create(input: NewMistake): Promise<Mistake>
+  update(id: string, patch: MistakePatch): Promise<Mistake>
+  remove(id: string): Promise<void>
 }
 
 export interface AlgoProblemRepository {

@@ -126,6 +126,8 @@ export const MistakeRowSchema = z
     correct_solution_md: z.string(),
     root_cause: z.string(),
     mastered: z.boolean(),
+    source_attempt_id: z.string().nullable(),
+    created_at: z.string(),
   })
   .transform((r) =>
     MistakeSchema.parse({
@@ -138,6 +140,8 @@ export const MistakeRowSchema = z
       correctSolutionMd: r.correct_solution_md,
       rootCause: r.root_cause,
       mastered: r.mastered,
+      sourceAttemptId: r.source_attempt_id,
+      createdAt: r.created_at,
     }),
   )
 

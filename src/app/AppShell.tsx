@@ -39,7 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/reader', label: 'Split Reader', icon: BookOpenText },
   { to: '/review', label: 'Ôn thẻ', icon: Layers, badge: 'due-cards' },
   { to: '/exam', label: 'Thi thử', icon: Swords, comingIn: 3 },
-  { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert, comingIn: 3 },
+  { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert },
   { to: '/algo', label: 'Thuật toán', icon: Code2, comingIn: 3 },
   { to: '/analytics', label: 'Thống kê', icon: BarChart3, comingIn: 5 },
 ]

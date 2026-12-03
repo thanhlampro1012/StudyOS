@@ -19,8 +19,9 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
 import { createGuestCards } from './guest/guestCards'
+import { createGuestMistakes } from './guest/guestMistakes'
 import { createGuestNotes } from './guest/guestNotes'
 
 const SEED_VERSION_KEY = 'seedVersion'
@@ -57,6 +58,7 @@ export class LocalGuestRepository implements IRepository {
     }
     this.notes = createGuestNotes(deps)
     this.cards = createGuestCards(deps)
+    this.mistakes = createGuestMistakes(deps)
   }
 
   /** Đảm bảo dữ liệu demo đã nạp. Gọi nhiều lần đồng thời vẫn chỉ seed một lần. */
@@ -150,15 +152,7 @@ export class LocalGuestRepository implements IRepository {
   readonly notes: NoteRepository
   readonly cards: CardRepository
 
-  readonly mistakes = {
-    list: async (filter?: { subjectId?: string }) => {
-      await this.ensureSeeded()
-      const subjectId = filter?.subjectId
-      return subjectId
-        ? this.db.mistakes.where('subjectId').equals(subjectId).toArray()
-        : this.db.mistakes.toArray()
-    },
-  }
+  readonly mistakes: MistakeRepository
 
   readonly algoProblems = {
     list: async () => {

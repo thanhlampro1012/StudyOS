@@ -109,9 +109,13 @@ export const RootCauseSchema = z.enum([
   'complexity_tle',
 ])
 
+export type RootCause = z.infer<typeof RootCauseSchema>
+
 export const MistakeSchema = z.object({
   id: z.string().min(1),
   subjectId: z.string().nullable(),
+  /** Lần thi thử sinh ra lỗi này (null = tự ghi tay). */
+  sourceAttemptId: z.string().nullable(),
   chapterTag: z.string().min(1),
   title: z.string().min(1),
   problemMd: z.string(),
@@ -119,8 +123,39 @@ export const MistakeSchema = z.object({
   correctSolutionMd: z.string(),
   rootCause: RootCauseSchema,
   mastered: z.boolean(),
+  createdAt: z.iso.datetime({ offset: true }),
 })
 export type Mistake = z.infer<typeof MistakeSchema>
+
+/** Chuỗi rỗng / chỉ khoảng trắng -> null (ô "cách làm sai" là tùy chọn). */
+const optionalMd = z
+  .string()
+  .max(20_000)
+  .nullable()
+  .transform((v) => (v && v.trim() ? v : null))
+
+const mistakeInputFields = {
+  subjectId: z.string().nullable(),
+  chapterTag: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(1, 'Lỗi sai cần có tiêu đề').max(200),
+  problemMd: z.string().trim().min(1, 'Mô tả đề bài / tình huống').max(20_000),
+  wrongApproachMd: optionalMd,
+  correctSolutionMd: z.string().trim().min(1, 'Ghi lại cách làm đúng').max(20_000),
+  rootCause: RootCauseSchema,
+}
+
+export const NewMistakeSchema = z.object({
+  ...mistakeInputFields,
+  chapterTag: mistakeInputFields.chapterTag.default('General'),
+  wrongApproachMd: optionalMd.default(null),
+  rootCause: RootCauseSchema.default('concept_gap'),
+  sourceAttemptId: z.string().nullable().default(null),
+})
+export type NewMistake = z.input<typeof NewMistakeSchema>
+
+/** Không dùng NewMistakeSchema.partial() (Zod 4 vẫn điền default — xem NotePatchSchema). */
+export const MistakePatchSchema = z.object({ ...mistakeInputFields, mastered: z.boolean() }).partial()
+export type MistakePatch = z.input<typeof MistakePatchSchema>
 
 export const AlgoProblemSchema = z.object({
   id: z.string().min(1),

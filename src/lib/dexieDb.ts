@@ -56,6 +56,18 @@ export class StudyOSGuestDb extends Dexie {
       )
     // v4 (Chặng 2): thẻ ôn tập SM-2 (Quick Capture). nextReviewAt để đếm/lấy thẻ đến hạn nhanh.
     this.version(4).stores({ cards: 'id, subjectId, nextReviewAt, sourceRefId' })
+    // v5 (Chặng 3): lỗi sai có createdAt (sắp xếp) + sourceAttemptId (lỗi sinh từ bài thi thử)
+    this.version(5)
+      .stores({ mistakes: 'id, subjectId, mastered, createdAt' })
+      .upgrade((tx) =>
+        tx
+          .table<Mistake, string>('mistakes')
+          .toCollection()
+          .modify((m) => {
+            m.createdAt ??= '2026-11-25T08:00:00.000Z'
+            m.sourceAttemptId ??= null
+          }),
+      )
   }
 }
 
