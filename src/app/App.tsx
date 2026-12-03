@@ -14,6 +14,9 @@ import { useSessionStore } from './session/sessionStore'
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'))
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'))
 const MistakesPage = lazy(() => import('@/features/mistakes/MistakesPage'))
+const ExamListPage = lazy(() => import('@/features/exam/ExamListPage'))
+const ExamRunPage = lazy(() => import('@/features/exam/ExamRunPage'))
+const ExamResultPage = lazy(() => import('@/features/exam/ExamResultPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -76,11 +79,19 @@ function ModeGate() {
               </Suspense>
             }
           />
+          <Route path="exam" element={<Lazy><ExamListPage /></Lazy>} />
+          <Route path="exam/:bankId" element={<Lazy><ExamRunPage /></Lazy>} />
+          <Route path="exam/attempts/:attemptId" element={<Lazy><ExamResultPage /></Lazy>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </RepositoryProvider>
   )
+}
+
+/** Bọc route lazy-load với màn hình chờ chung. */
+function Lazy({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>{children}</Suspense>
 }
 
 function Splash() {

@@ -38,7 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/focus', label: 'Focus Studio', icon: Headphones },
   { to: '/reader', label: 'Split Reader', icon: BookOpenText },
   { to: '/review', label: 'Ôn thẻ', icon: Layers, badge: 'due-cards' },
-  { to: '/exam', label: 'Thi thử', icon: Swords, comingIn: 3 },
+  { to: '/exam', label: 'Thi thử', icon: Swords },
   { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert },
   { to: '/algo', label: 'Thuật toán', icon: Code2, comingIn: 3 },
   { to: '/analytics', label: 'Thống kê', icon: BarChart3, comingIn: 5 },
@@ -94,7 +94,7 @@ function SidebarLink({ item }: { item: NavItem }) {
   return (
     <NavLink
       to={item.to}
-      end
+      end={item.to === '/'}
       className={({ isActive }) =>
         cn(
           'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
