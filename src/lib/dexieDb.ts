@@ -73,6 +73,22 @@ export class StudyOSGuestDb extends Dexie {
       )
     // v6 (Chặng 3): ngân hàng đề thi thử + lượt thi (snapshot bất biến)
     this.version(6).stores({ examBanks: 'id, subjectId, createdAt', examAttempts: 'id, bankId, subjectId, completedAt' })
+    // v7 (Chặng 3): Algo Tracker có Snippet Vault, ngày AC, số lần sai; index để upsert bài từ Codeforces
+    this.version(7)
+      .stores({ algoProblems: 'id, status, [platform+externalId], createdAt' })
+      .upgrade((tx) =>
+        tx
+          .table<AlgoProblem, string>('algoProblems')
+          .toCollection()
+          .modify((p) => {
+            p.url ??= null
+            p.snippetCode ??= null
+            p.notesMd ??= null
+            p.wrongAttempts ??= 0
+            p.solvedAt ??= null
+            p.createdAt ??= '2026-11-20T08:00:00.000Z'
+          }),
+      )
   }
 }
 

@@ -14,6 +14,7 @@ import { useSessionStore } from './session/sessionStore'
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'))
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'))
 const MistakesPage = lazy(() => import('@/features/mistakes/MistakesPage'))
+const AlgoPage = lazy(() => import('@/features/algo/AlgoPage'))
 const ExamListPage = lazy(() => import('@/features/exam/ExamListPage'))
 const ExamRunPage = lazy(() => import('@/features/exam/ExamRunPage'))
 const ExamResultPage = lazy(() => import('@/features/exam/ExamResultPage'))
@@ -79,6 +80,7 @@ function ModeGate() {
               </Suspense>
             }
           />
+          <Route path="algo" element={<Lazy><AlgoPage /></Lazy>} />
           <Route path="exam" element={<Lazy><ExamListPage /></Lazy>} />
           <Route path="exam/:bankId" element={<Lazy><ExamRunPage /></Lazy>} />
           <Route path="exam/attempts/:attemptId" element={<Lazy><ExamResultPage /></Lazy>} />

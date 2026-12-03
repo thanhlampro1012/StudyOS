@@ -157,18 +157,76 @@ export type NewMistake = z.input<typeof NewMistakeSchema>
 export const MistakePatchSchema = z.object({ ...mistakeInputFields, mastered: z.boolean() }).partial()
 export type MistakePatch = z.input<typeof MistakePatchSchema>
 
+export const AlgoPlatformSchema = z.enum(['codeforces', 'spoj', 'leetcode', 'atcoder', 'kattis', 'custom'])
+export type AlgoPlatform = z.infer<typeof AlgoPlatformSchema>
+export const AlgoStatusSchema = z.enum(['todo', 'attempted', 'solved', 'needs_review'])
+export type AlgoStatus = z.infer<typeof AlgoStatusSchema>
+
 export const AlgoProblemSchema = z.object({
   id: z.string().min(1),
-  platform: z.enum(['codeforces', 'spoj', 'leetcode', 'atcoder', 'kattis', 'custom']),
+  platform: AlgoPlatformSchema,
+  /** Ví dụ: CF-1899C. Cùng (platform, externalId) = cùng một bài (UNIQUE trong DB). */
   externalId: z.string().nullable(),
   title: z.string().min(1),
+  url: z.string().nullable(),
   rating: z.number().int().nullable(),
-  status: z.enum(['todo', 'attempted', 'solved', 'needs_review']),
+  status: AlgoStatusSchema,
   tags: z.array(z.string()),
   timeComplexity: z.string().nullable(),
   spaceComplexity: z.string().nullable(),
+  /** Snippet Vault: template code của lời giải. */
+  snippetCode: z.string().nullable(),
+  notesMd: z.string().nullable(),
+  /** Số lần nộp sai trước khi AC (đồng bộ từ Codeforces) — dùng để gợi ý giải lại. */
+  wrongAttempts: z.number().int().nonnegative(),
+  solvedAt: z.iso.datetime({ offset: true }).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
 })
 export type AlgoProblem = z.infer<typeof AlgoProblemSchema>
+
+const nullableText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .nullable()
+    .transform((v) => (v && v.trim() ? v.trim() : null))
+
+const algoInputFields = {
+  platform: AlgoPlatformSchema,
+  externalId: nullableText(40),
+  title: z.string().trim().min(1, 'Bài cần có tên').max(200),
+  url: z.union([z.url(), z.literal(''), z.null()]).transform((v) => v || null),
+  rating: z.number().int().min(0).max(5000).nullable(),
+  status: AlgoStatusSchema,
+  tags: z.array(z.string().trim().min(1).max(40)).max(20),
+  timeComplexity: nullableText(60),
+  spaceComplexity: nullableText(60),
+  snippetCode: nullableText(50_000),
+  notesMd: nullableText(20_000),
+  wrongAttempts: z.number().int().nonnegative(),
+  solvedAt: z.iso.datetime({ offset: true }).nullable(),
+}
+
+export const NewAlgoProblemSchema = z.object({
+  ...algoInputFields,
+  platform: AlgoPlatformSchema.default('custom'),
+  externalId: algoInputFields.externalId.default(null),
+  url: algoInputFields.url.default(null),
+  rating: algoInputFields.rating.default(null),
+  status: AlgoStatusSchema.default('todo'),
+  tags: algoInputFields.tags.default([]),
+  timeComplexity: algoInputFields.timeComplexity.default(null),
+  spaceComplexity: algoInputFields.spaceComplexity.default(null),
+  snippetCode: algoInputFields.snippetCode.default(null),
+  notesMd: algoInputFields.notesMd.default(null),
+  wrongAttempts: algoInputFields.wrongAttempts.default(0),
+  solvedAt: algoInputFields.solvedAt.default(null),
+})
+export type NewAlgoProblem = z.input<typeof NewAlgoProblemSchema>
+
+/** Không dùng .partial() trên schema có default (Zod 4 vẫn điền default — xem NotePatchSchema). */
+export const AlgoProblemPatchSchema = z.object(algoInputFields).partial()
+export type AlgoProblemPatch = z.input<typeof AlgoProblemPatchSchema>
 
 /** Một phiên Pomodoro/Flowtime đã kết thúc — map tới bảng `focus_sessions`. */
 export const FocusSessionSchema = z.object({

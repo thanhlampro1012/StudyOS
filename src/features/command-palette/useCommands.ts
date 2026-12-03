@@ -8,6 +8,7 @@ import {
   BookOpen,
   BookOpenText,
   Check,
+  Code2,
   Coffee,
   Headphones,
   Layers,
@@ -69,6 +70,7 @@ export function useCommands(query: string): CommandItem[] {
     { id: 'nav-focus', group: 'Điều hướng', label: 'Focus Studio', keywords: ['bo tron am thanh', 'mixer'], icon: Headphones, run: () => void navigate('/focus') },
     { id: 'nav-review', group: 'Điều hướng', label: 'Ôn thẻ (SM-2)', keywords: ['flashcard', 'on tap', 'the', 'spaced repetition', 'review'], icon: Layers, run: () => void navigate('/review') },
     { id: 'nav-exam', group: 'Điều hướng', label: 'Thi thử (Boss Fight)', keywords: ['thi', 'de thi', 'exam', 'kiem tra'], icon: Swords, run: () => void navigate('/exam') },
+    { id: 'nav-algo', group: 'Điều hướng', label: 'Thuật toán · Codeforces', keywords: ['algo', 'thuat toan', 'codeforces', 'snippet', 'cp'], icon: Code2, run: () => void navigate('/algo') },
     { id: 'nav-mistakes', group: 'Điều hướng', label: 'Kho lỗi sai', keywords: ['loi sai', 'mistake', 'sai'], icon: TriangleAlert, run: () => void navigate('/mistakes') },
     { id: 'nav-reader', group: 'Điều hướng', label: 'Split Reader', keywords: ['doc pdf', 'ghi chu', 'tai lieu', 'reader'], icon: BookOpenText, run: () => void navigate('/reader') },
   )

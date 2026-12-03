@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  AlgoProblemRowSchema,
   SubjectRowSchema,
   newSubjectToRow,
   subjectPatchToRow,
@@ -51,5 +52,34 @@ describe('Supabase mappers', () => {
       is_archived: true,
     })
     expect(subjectPatchToRow({})).toEqual({})
+  })
+})
+
+describe('AlgoProblemRowSchema', () => {
+  const algoRow = {
+    id: '9b1c6a2e-0000-4000-8000-000000000002',
+    platform: 'codeforces',
+    external_id: 'CF-20C',
+    title: 'Dijkstra?',
+    rating: 1900,
+    status: 'solved',
+    tags: ['graphs'],
+    time_complexity: 'O(E log V)',
+    space_complexity: null,
+    url: 'https://codeforces.com/contest/20/problem/C',
+    snippet_code: 'pq.push({0, 1});',
+    notes_md: null,
+    solved_at: '2027-01-02T10:00:00.123456+00:00',
+    created_at: '2027-01-01T08:00:00+00:00',
+    wrong_attempts: 2,
+  }
+
+  it('map cột snake_case (timestamptz của PostgREST) sang domain', () => {
+    expect(AlgoProblemRowSchema.parse(algoRow)).toMatchObject({ externalId: 'CF-20C', snippetCode: 'pq.push({0, 1});', wrongAttempts: 2, solvedAt: algoRow.solved_at })
+  })
+
+  it('DB chưa chạy migration 003 (thiếu wrong_attempts) -> mặc định 0', () => {
+    const { wrong_attempts: _omit, ...legacy } = algoRow
+    expect(AlgoProblemRowSchema.parse(legacy).wrongAttempts).toBe(0)
   })
 })

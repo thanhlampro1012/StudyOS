@@ -40,7 +40,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/review', label: 'Ôn thẻ', icon: Layers, badge: 'due-cards' },
   { to: '/exam', label: 'Thi thử', icon: Swords },
   { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert },
-  { to: '/algo', label: 'Thuật toán', icon: Code2, comingIn: 3 },
+  { to: '/algo', label: 'Thuật toán', icon: Code2 },
   { to: '/analytics', label: 'Thống kê', icon: BarChart3, comingIn: 5 },
 ]
 

@@ -19,7 +19,8 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import { createGuestAlgo } from './guest/guestAlgo'
 import { createGuestCards } from './guest/guestCards'
 import { createGuestExams } from './guest/guestExams'
 import { createGuestMistakes } from './guest/guestMistakes'
@@ -35,6 +36,14 @@ const SEED_VERSION_KEY = 'seedVersion'
 const SEED_ADDITIONS: ReadonlyArray<{ key: string; apply: (db: StudyOSGuestDb, seed: DemoSeed) => Promise<unknown> }> = [
   { key: 'seedAddition:cards-v1', apply: (db, seed) => db.cards.bulkPut(seed.cards) },
   { key: 'seedAddition:examBanks-v1', apply: (db, seed) => db.examBanks.bulkPut(seed.examBanks) },
+  // Chỉ thêm bài demo còn thiếu — bài người dùng đã sửa (algo_01, algo_02) giữ nguyên
+  {
+    key: 'seedAddition:algo-v1',
+    apply: async (db, seed) => {
+      const existing = new Set(await db.algoProblems.toCollection().primaryKeys())
+      return db.algoProblems.bulkAdd(seed.algoProblems.filter((p) => !existing.has(p.id)))
+    },
+  },
 ]
 
 export interface LocalGuestRepositoryOptions {
@@ -71,6 +80,7 @@ export class LocalGuestRepository implements IRepository {
     this.cards = createGuestCards(deps)
     this.mistakes = createGuestMistakes(deps)
     this.exams = createGuestExams(deps)
+    this.algoProblems = createGuestAlgo(deps)
   }
 
   /** Đảm bảo dữ liệu demo đã nạp. Gọi nhiều lần đồng thời vẫn chỉ seed một lần. */
@@ -179,12 +189,7 @@ export class LocalGuestRepository implements IRepository {
 
   readonly mistakes: MistakeRepository
 
-  readonly algoProblems = {
-    list: async () => {
-      await this.ensureSeeded()
-      return this.db.algoProblems.toArray()
-    },
-  }
+  readonly algoProblems: AlgoProblemRepository
 
   readonly focusSessions = {
     create: async (input: NewFocusSession): Promise<FocusSession> => {

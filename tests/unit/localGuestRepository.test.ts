@@ -78,7 +78,7 @@ describe('LocalGuestRepository', () => {
     const { repo } = makeRepo()
     expect((await repo.notes.list({ subjectId: 'sub_net' })).map((n) => n.id)).toEqual(['note_ospf'])
     expect(await repo.mistakes.list({ subjectId: 'sub_calc' })).toEqual([])
-    expect(await repo.algoProblems.list()).toHaveLength(2)
+    expect(await repo.algoProblems.list()).toHaveLength(7)
   })
 
   it('reset() xóa thay đổi của khách và khôi phục dữ liệu gốc', async () => {

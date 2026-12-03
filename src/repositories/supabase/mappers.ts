@@ -156,6 +156,12 @@ export const AlgoProblemRowSchema = z
     tags: z.array(z.string()),
     time_complexity: z.string().nullable(),
     space_complexity: z.string().nullable(),
+    url: z.string().nullable(),
+    snippet_code: z.string().nullable(),
+    notes_md: z.string().nullable(),
+    solved_at: z.string().nullable(),
+    created_at: z.string(),
+    wrong_attempts: z.number().default(0), // migration 003
   })
   .transform((r) =>
     AlgoProblemSchema.parse({
@@ -168,6 +174,12 @@ export const AlgoProblemRowSchema = z
       tags: r.tags,
       timeComplexity: r.time_complexity,
       spaceComplexity: r.space_complexity,
+      url: r.url,
+      snippetCode: r.snippet_code,
+      notesMd: r.notes_md,
+      solvedAt: r.solved_at,
+      createdAt: r.created_at,
+      wrongAttempts: r.wrong_attempts,
     }),
   )
 

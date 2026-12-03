@@ -8,6 +8,8 @@
  */
 import type {
   AlgoProblem,
+  AlgoProblemPatch,
+  NewAlgoProblem,
   FocusSession,
   Mistake,
   MistakePatch,
@@ -56,7 +58,13 @@ export interface MistakeRepository {
 }
 
 export interface AlgoProblemRepository {
+  /** Mới thêm gần nhất trước. */
   list(): Promise<AlgoProblem[]>
+  create(input: NewAlgoProblem): Promise<AlgoProblem>
+  update(id: string, patch: AlgoProblemPatch): Promise<AlgoProblem>
+  remove(id: string): Promise<void>
+  /** Đồng bộ hàng loạt (Codeforces): bài đã có (cùng platform + externalId) được gộp, bài mới được thêm. */
+  upsertMany(inputs: NewAlgoProblem[]): Promise<{ added: number; updated: number }>
 }
 
 export interface FocusSessionRepository {

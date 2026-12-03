@@ -159,7 +159,13 @@
         "shortest paths"
       ],
       "timeComplexity": "O((V + E) log V)",
-      "spaceComplexity": "O(V + E)"
+      "spaceComplexity": "O(V + E)",
+      "url": "https://codeforces.com/contest/20/problem/C",
+      "notesMd": "Dijkstra + truy vết `par[]`. Dùng `long long` cho khoảng cách; in $-1$ nếu không tới được đỉnh $n$.",
+      "snippetCode": "vector<long long> dist(n + 1, INF);\nvector<int> par(n + 1, -1);\npriority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<>> pq;\ndist[1] = 0;\npq.push({0, 1});\nwhile (!pq.empty()) {\n    auto [d, u] = pq.top(); pq.pop();\n    if (d != dist[u]) continue; // bỏ bản ghi cũ\n    for (auto [v, w] : adj[u])\n        if (dist[u] + w < dist[v]) {\n            dist[v] = dist[u] + w;\n            par[v] = u;\n            pq.push({dist[v], v});\n        }\n}",
+      "wrongAttempts": 1,
+      "solvedAt": "2026-11-18T14:20:00.000Z",
+      "createdAt": "2026-11-18T13:00:00.000Z"
     },
     {
       "id": "algo_02",
@@ -174,7 +180,103 @@
         "two pointers"
       ],
       "timeComplexity": "O(N)",
-      "spaceComplexity": "O(1)"
+      "spaceComplexity": "O(1)",
+      "url": "https://codeforces.com/contest/1899/problem/C",
+      "notesMd": "Kadane biến thể: đoạn con phải **xen kẽ chẵn lẻ** — gặp hai số cùng tính chẵn lẻ thì bắt đầu đoạn mới. Bẫy: số âm lẻ, dùng `abs()` khi lấy `% 2`.",
+      "snippetCode": "long long best = a[0], cur = a[0];\nfor (int i = 1; i < n; ++i) {\n    bool sameParity = (abs(a[i]) % 2) == (abs(a[i - 1]) % 2);\n    cur = sameParity ? a[i] : max<long long>(a[i], cur + a[i]);\n    best = max(best, cur);\n}",
+      "wrongAttempts": 3,
+      "solvedAt": "2026-11-22T15:05:00.000Z",
+      "createdAt": "2026-11-22T14:00:00.000Z"
+    },
+    {
+      "id": "algo_03",
+      "platform": "codeforces",
+      "externalId": "CF-4A",
+      "title": "Watermelon",
+      "url": "https://codeforces.com/contest/4/problem/A",
+      "rating": 800,
+      "status": "solved",
+      "tags": [
+        "brute force",
+        "math"
+      ],
+      "timeComplexity": "O(1)",
+      "spaceComplexity": "O(1)",
+      "notesMd": "Chẵn và $w > 2$.",
+      "wrongAttempts": 1,
+      "solvedAt": "2026-11-10T09:00:00.000Z",
+      "createdAt": "2026-11-10T08:50:00.000Z"
+    },
+    {
+      "id": "algo_04",
+      "platform": "codeforces",
+      "externalId": "CF-455A",
+      "title": "Boredom",
+      "url": "https://codeforces.com/contest/455/problem/A",
+      "rating": 1500,
+      "status": "needs_review",
+      "tags": [
+        "dp"
+      ],
+      "timeComplexity": "O(n + max a)",
+      "spaceComplexity": "O(max a)",
+      "notesMd": "Đưa về \"House Robber\" trên trục giá trị: $dp[x] = \\max(dp[x-1],\\ dp[x-2] + cnt[x] \\cdot x)$. Bẫy: tràn `int`.",
+      "snippetCode": "// cnt[x] = số lần x xuất hiện; chọn x thì mất x-1 và x+1\nvector<long long> dp(MAXV + 1, 0);\ndp[1] = cnt[1];\nfor (int x = 2; x <= MAXV; ++x)\n    dp[x] = max(dp[x - 1], dp[x - 2] + cnt[x] * x);\ncout << dp[MAXV];",
+      "wrongAttempts": 2,
+      "solvedAt": "2026-11-25T20:10:00.000Z",
+      "createdAt": "2026-11-25T19:30:00.000Z"
+    },
+    {
+      "id": "algo_05",
+      "platform": "codeforces",
+      "externalId": "CF-1352C",
+      "title": "K-th Not Divisible by n",
+      "url": "https://codeforces.com/contest/1352/problem/C",
+      "rating": 1200,
+      "status": "solved",
+      "tags": [
+        "binary search",
+        "math"
+      ],
+      "timeComplexity": "O(1)",
+      "spaceComplexity": "O(1)",
+      "notesMd": "Mỗi khối $n$ số có $n-1$ số hợp lệ: đáp án $= k + \\lfloor (k-1)/(n-1) \\rfloor$.",
+      "wrongAttempts": 0,
+      "solvedAt": "2026-11-27T10:00:00.000Z",
+      "createdAt": "2026-11-27T09:40:00.000Z"
+    },
+    {
+      "id": "algo_06",
+      "platform": "codeforces",
+      "externalId": "CF-580C",
+      "title": "Kefa and Park",
+      "url": "https://codeforces.com/contest/580/problem/C",
+      "rating": 1500,
+      "status": "attempted",
+      "tags": [
+        "dfs and similar",
+        "graphs",
+        "trees"
+      ],
+      "timeComplexity": "O(n)",
+      "spaceComplexity": "O(n)",
+      "notesMd": "DFS mang theo số mèo liên tiếp. WA test 7: quên reset khi đỉnh không có mèo.",
+      "wrongAttempts": 1,
+      "createdAt": "2026-11-29T21:00:00.000Z"
+    },
+    {
+      "id": "algo_07",
+      "platform": "leetcode",
+      "externalId": "LC-200",
+      "title": "Number of Islands",
+      "url": "https://leetcode.com/problems/number-of-islands/",
+      "rating": null,
+      "status": "todo",
+      "tags": [
+        "dfs and similar",
+        "graphs"
+      ],
+      "createdAt": "2026-11-30T07:00:00.000Z"
     }
   ],
   "cards": [

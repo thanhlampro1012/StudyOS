@@ -19,9 +19,8 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
 import {
-  AlgoProblemRowSchema,
   FOCUS_SESSION_COLUMNS,
   FocusSessionRowSchema,
   ProfileRowSchema,
@@ -30,6 +29,7 @@ import {
   newSubjectToRow,
   subjectPatchToRow,
 } from './supabase/mappers'
+import { createSupabaseAlgo } from './supabase/supabaseAlgo'
 import { createSupabaseCards } from './supabase/supabaseCards'
 import { createSupabaseExams } from './supabase/supabaseExams'
 import { createSupabaseMistakes } from './supabase/supabaseMistakes'
@@ -48,6 +48,7 @@ export class SupabaseRepository implements IRepository {
     this.cards = createSupabaseCards(client, () => this.requireUserId())
     this.mistakes = createSupabaseMistakes(client, () => this.requireUserId())
     this.exams = createSupabaseExams(client, () => this.requireUserId())
+    this.algoProblems = createSupabaseAlgo(client, () => this.requireUserId())
   }
 
   private async requireUserId(): Promise<string> {
@@ -117,19 +118,7 @@ export class SupabaseRepository implements IRepository {
 
   readonly mistakes: MistakeRepository
 
-  readonly algoProblems = {
-    list: async () => {
-      const rows: unknown = unwrap(
-        await this.client
-          .from('algo_problems')
-          .select(
-            'id, platform, external_id, title, rating, status, tags, time_complexity, space_complexity',
-          )
-          .order('updated_at', { ascending: false }),
-      )
-      return z.array(AlgoProblemRowSchema).parse(rows)
-    },
-  }
+  readonly algoProblems: AlgoProblemRepository
 
   readonly focusSessions = {
     create: async (input: NewFocusSession): Promise<FocusSession> => {

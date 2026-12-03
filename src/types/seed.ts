@@ -37,9 +37,15 @@ const SeedMistakeSchema = MistakeSchema.extend({
 
 const SeedAlgoProblemSchema = AlgoProblemSchema.extend({
   externalId: z.string().nullable().default(null),
+  url: z.string().nullable().default(null),
   rating: z.number().int().nullable().default(null),
   timeComplexity: z.string().nullable().default(null),
   spaceComplexity: z.string().nullable().default(null),
+  snippetCode: z.string().nullable().default(null),
+  notesMd: z.string().nullable().default(null),
+  wrongAttempts: z.number().int().nonnegative().default(0),
+  solvedAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  createdAt: z.iso.datetime({ offset: true }).default('2026-11-20T08:00:00.000Z'),
 })
 
 /** Thẻ demo: chỉ cần nội dung, trạng thái SM-2 mặc định = thẻ mới đã đến hạn (mốc cố định -> luôn đến hạn). */
