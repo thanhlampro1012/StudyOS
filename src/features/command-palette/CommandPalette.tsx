@@ -7,8 +7,10 @@ import { Search } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { rankItems } from '@/lib/search'
 import { useCommands, type CommandItem } from './useCommands'
+import { useContentCommands } from './useContentCommands'
 
 const MAX_RESULTS = 40
+const LONG_HINT = 36
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
@@ -31,7 +33,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const listRef = useRef<HTMLUListElement>(null)
-  const commands = useCommands(query)
+  const baseCommands = useCommands(query)
+  const contentCommands = useContentCommands(query)
+  const commands = useMemo(() => [...baseCommands, ...contentCommands], [baseCommands, contentCommands])
 
   const results = useMemo(
     () => rankItems(commands, query, (c) => [c.label, ...(c.keywords ?? [])]).slice(0, MAX_RESULTS),
@@ -120,8 +124,12 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                   )}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="flex-1 truncate text-foreground">{item.label}</span>
-                  {item.hint && <span className="text-xs">{item.hint}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-foreground">{item.label}</span>
+                    {/* Đoạn trích nội dung (ghi chú) dài -> xuống dòng thay vì chen bên phải */}
+                    {item.hint && item.hint.length > LONG_HINT && <span className="block truncate text-xs">{item.hint}</span>}
+                  </span>
+                  {item.hint && item.hint.length <= LONG_HINT && <span className="shrink-0 text-xs">{item.hint}</span>}
                   {query && <span className="text-[10px] uppercase opacity-60">{item.group}</span>}
                 </div>
               </li>

@@ -7,9 +7,11 @@ import { useNoteActions, useNotes } from './useReaderData'
 
 interface Props {
   subjectId: string | null
+  /** Ghi chú cần mở (từ Ctrl+K) — được ưu tiên kể cả khi khác môn với tài liệu đang mở. */
+  focusNoteId?: string | null
 }
 
-export function NotesPanel({ subjectId }: Props) {
+export function NotesPanel({ subjectId, focusNoteId = null }: Props) {
   const notes = useNotes(subjectId)
   const allNotes = useNotes(null) // để mở [[wiki-link]] sang ghi chú môn khác
   const actions = useNoteActions()
@@ -18,8 +20,8 @@ export function NotesPanel({ subjectId }: Props) {
   const list = notes.data ?? []
   const selected = list.find((n) => n.id === selectedId) ?? allNotes.data?.find((n) => n.id === selectedId) ?? list[0] ?? null
 
-  // Đổi môn -> bỏ chọn ghi chú cũ (sẽ tự chọn ghi chú mới nhất của môn mới)
-  useEffect(() => setSelectedId(null), [subjectId])
+  // Đổi môn -> bỏ chọn ghi chú cũ (tự chọn ghi chú mới nhất của môn mới), trừ khi Ctrl+K yêu cầu mở một ghi chú cụ thể
+  useEffect(() => setSelectedId(focusNoteId), [subjectId, focusNoteId])
 
   const createNote = async (title = 'Ghi chú mới') => {
     const note = await actions.create.mutateAsync({ subjectId, title, contentMd: '' })

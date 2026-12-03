@@ -23,7 +23,10 @@ export default function ReaderPage() {
   const docId = params.get('doc')
   const current = docs.data?.find((d) => d.id === docId) ?? null
 
-  const select = (id: string | null) => setParams(id ? { doc: id } : {}, { replace: true })
+  const select = (id: string | null) => {
+    setFocusNoteId(null) // người dùng tự đổi tài liệu -> bỏ yêu cầu mở ghi chú cũ
+    setParams(id ? { doc: id } : {}, { replace: true })
+  }
 
   // ?page=12 (mở từ thẻ ôn tập): nhảy tới trang đó MỘT lần rồi xóa khỏi URL,
   // để F5 sau đó vẫn về trang đọc gần nhất chứ không bị kẹt ở trang 12.
@@ -35,6 +38,17 @@ export default function ReaderPage() {
     setParams({ doc: docId }, { replace: true })
   }, [docId, pageParam, setParams])
   const jumpPage = jump && jump.doc === current?.id ? jump.page : null
+
+  // ?note=<id> (mở từ Ctrl+K): chọn ghi chú đó ở cột phải, cũng xóa khỏi URL sau khi đọc
+  const [focusNoteId, setFocusNoteId] = useState<string | null>(null)
+  const noteParam = params.get('note')
+  useEffect(() => {
+    if (!noteParam) return
+    setFocusNoteId(noteParam)
+    const next = new URLSearchParams(params)
+    next.delete('note')
+    setParams(next, { replace: true })
+  }, [noteParam, params, setParams])
 
   // Mở Reader lần đầu: tự mở tài liệu đọc gần nhất
   useEffect(() => {
@@ -49,7 +63,7 @@ export default function ReaderPage() {
           {current ? <PdfPane key={`${current.id}-${jumpPage ?? ''}`} doc={current} initialPage={jumpPage ?? current.lastPage} /> : <EmptyPdf hasDocs={(docs.data?.length ?? 0) > 0} />}
         </section>
         <section className="min-h-0" aria-label="Ghi chú">
-          <NotesPanel subjectId={current?.subjectId ?? null} />
+          <NotesPanel subjectId={current?.subjectId ?? null} focusNoteId={focusNoteId} />
         </section>
       </div>
     </div>

@@ -29,7 +29,7 @@ import { parseQuickCommand } from '@/lib/search'
 
 export interface CommandItem {
   id: string
-  group: 'Lệnh nhanh' | 'Điều hướng' | 'Focus Dock' | 'Preset' | 'Âm thanh' | 'Môn học'
+  group: 'Lệnh nhanh' | 'Điều hướng' | 'Focus Dock' | 'Preset' | 'Âm thanh' | 'Môn học' | 'Ghi chú' | 'Tài liệu'
   label: string
   hint?: string
   keywords?: string[]

@@ -71,3 +71,25 @@ export function parseQuickCommand(input: string): QuickCommand | null {
   const minutes = Number(m[1])
   return minutes >= 1 && minutes <= 240 ? { type: 'pomodoro', minutes } : null
 }
+
+/**
+ * Trích đoạn ngắn quanh chỗ khớp đầu tiên (tìm không dấu) để hiện dưới kết quả Ctrl+K.
+ * Chuẩn hóa TỪNG ký tự để giữ ánh xạ vị trí: "Định tuyến" -> "dinh tuyen" cùng độ dài,
+ * nên vị trí tìm được trên chuỗi không dấu cắt đúng chỗ trên chuỗi gốc có dấu.
+ */
+export function findSnippet(query: string, text: string, radius = 40): string | null {
+  const tokens = normalizeVi(query).split(' ').filter((t) => t.length >= 2)
+  if (tokens.length === 0) return null
+  const flat = text.replace(/\s+/g, ' ')
+  const chars = Array.from(flat) // theo code point (emoji = 1 phần tử)
+  // Mỗi ký tự gốc -> đúng 1 đơn vị UTF-16 (ký tự lạ/emoji -> ' '), để vị trí hai chuỗi khớp nhau
+  const norm = chars.map((ch) => { const n = normalizeVi(ch); return n.length === 1 ? n : ' ' }).join('')
+  // Ưu tiên khớp nguyên cụm, rồi tới từ dài nhất (từ ngắn như 'di' dễ khớp nhầm giữa chữ 'định')
+  const candidates = [tokens.join(' '), ...[...tokens].sort((x, y) => y.length - x.length)]
+  const match = candidates.map((c) => ({ at: norm.indexOf(c), len: c.length })).find((m) => m.at >= 0)
+  if (!match) return null
+  const { at, len } = match
+  const start = Math.max(0, at - radius)
+  const end = Math.min(chars.length, at + len + radius) // luôn chứa trọn cụm khớp
+  return `${start > 0 ? '…' : ''}${chars.slice(start, end).join('').trim()}${end < chars.length ? '…' : ''}`
+}
