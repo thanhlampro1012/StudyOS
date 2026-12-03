@@ -28,6 +28,17 @@ afterEach(async () => {
 })
 
 describe('Guest notes CRUD', () => {
+  // Lỗi thật: Zod 4 .partial() vẫn điền default -> patch chỉ có title từng xóa sạch nội dung + tags
+  it('patch chỉ đổi tiêu đề KHÔNG làm mất nội dung / tags', async () => {
+    const { repo } = setup()
+    const before = await repo.notes.getById('note_ospf')
+    const after = await repo.notes.update('note_ospf', { title: 'OSPF (đã đổi tên)' })
+    expect(after.title).toBe('OSPF (đã đổi tên)')
+    expect(after.contentMd).toBe(before?.contentMd)
+    expect(after.contentMd.length).toBeGreaterThan(20)
+    expect(after.tags).toEqual(before?.tags)
+  })
+
   it('tạo ghi chú: tự trích wiki-links, gán updatedAt, lên đầu danh sách', async () => {
     const { repo } = setup()
     const note = await repo.notes.create({

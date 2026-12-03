@@ -78,15 +78,26 @@ export const NoteSchema = z.object({
 })
 export type Note = z.infer<typeof NoteSchema>
 
-export const NewNoteSchema = z.object({
+/** Trường nhập của ghi chú, KHÔNG có default — dùng chung cho tạo mới và patch. */
+const noteInputFields = {
   subjectId: z.string().nullable(),
   title: z.string().trim().min(1, 'Ghi chú cần có tiêu đề').max(200),
-  contentMd: z.string().max(200_000).default(''),
-  tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  contentMd: z.string().max(200_000),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20),
+}
+
+export const NewNoteSchema = z.object({
+  ...noteInputFields,
+  contentMd: noteInputFields.contentMd.default(''),
+  tags: noteInputFields.tags.default([]),
 })
 export type NewNote = z.input<typeof NewNoteSchema>
 
-export const NotePatchSchema = NewNoteSchema.partial()
+/**
+ * KHÔNG viết NewNoteSchema.partial(): ở Zod 4, .partial() vẫn điền default cho trường vắng mặt
+ * -> patch { title } thành { title, contentMd: '', tags: [] } và xóa sạch nội dung (đã có test).
+ */
+export const NotePatchSchema = z.object(noteInputFields).partial()
 export type NotePatch = z.input<typeof NotePatchSchema>
 
 export const RootCauseSchema = z.enum([
