@@ -19,12 +19,23 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
 import { createGuestCards } from './guest/guestCards'
+import { createGuestExams } from './guest/guestExams'
 import { createGuestMistakes } from './guest/guestMistakes'
 import { createGuestNotes } from './guest/guestNotes'
 
 const SEED_VERSION_KEY = 'seedVersion'
+
+/**
+ * "Seed bổ sung": phần dữ liệu demo thêm vào SAU khi seed đã phát hành. Máy đã có dữ liệu demo
+ * (có thể người dùng đang học thật trên Guest Mode) chỉ được THÊM phần mới, không bị xóa nạp lại
+ * như khi đổi version. Mỗi phần chạy đúng một lần, đánh dấu bằng khóa trong bảng meta.
+ */
+const SEED_ADDITIONS: ReadonlyArray<{ key: string; apply: (db: StudyOSGuestDb, seed: DemoSeed) => Promise<unknown> }> = [
+  { key: 'seedAddition:cards-v1', apply: (db, seed) => db.cards.bulkPut(seed.cards) },
+  { key: 'seedAddition:examBanks-v1', apply: (db, seed) => db.examBanks.bulkPut(seed.examBanks) },
+]
 
 export interface LocalGuestRepositoryOptions {
   db: StudyOSGuestDb
@@ -59,6 +70,7 @@ export class LocalGuestRepository implements IRepository {
     this.notes = createGuestNotes(deps)
     this.cards = createGuestCards(deps)
     this.mistakes = createGuestMistakes(deps)
+    this.exams = createGuestExams(deps)
   }
 
   /** Đảm bảo dữ liệu demo đã nạp. Gọi nhiều lần đồng thời vẫn chỉ seed một lần. */
@@ -82,10 +94,17 @@ export class LocalGuestRepository implements IRepository {
     const { db } = this
     await db.transaction(
       'rw',
-      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards],
+      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts],
       async () => {
         const current = await db.meta.get(SEED_VERSION_KEY)
-        if (current?.value === seed.version) return
+        if (current?.value === seed.version) {
+          for (const addition of SEED_ADDITIONS) {
+            if (await db.meta.get(addition.key)) continue
+            await addition.apply(db, seed)
+            await db.meta.put({ key: addition.key, value: seed.version })
+          }
+          return
+        }
         await Promise.all([
           db.profile.clear(),
           db.subjects.clear(),
@@ -94,6 +113,8 @@ export class LocalGuestRepository implements IRepository {
           db.algoProblems.clear(),
           db.focusSessions.clear(),
           db.cards.clear(),
+          db.examBanks.clear(),
+          db.examAttempts.clear(),
         ])
         await db.profile.put({ key: 'me', ...seed.profile })
         await db.subjects.bulkPut(seed.subjects)
@@ -101,7 +122,10 @@ export class LocalGuestRepository implements IRepository {
         await db.mistakes.bulkPut(seed.mistakes)
         await db.algoProblems.bulkPut(seed.algoProblems)
         await db.cards.bulkPut(seed.cards)
+        await db.examBanks.bulkPut(seed.examBanks)
         await db.meta.put({ key: SEED_VERSION_KEY, value: seed.version })
+        // Seed mới tinh đã gồm mọi phần bổ sung
+        await db.meta.bulkPut(SEED_ADDITIONS.map((a) => ({ key: a.key, value: seed.version })))
       },
     )
   }
@@ -151,6 +175,7 @@ export class LocalGuestRepository implements IRepository {
 
   readonly notes: NoteRepository
   readonly cards: CardRepository
+  readonly exams: ExamRepository
 
   readonly mistakes: MistakeRepository
 

@@ -50,6 +50,75 @@
       "correctAnswer": "10.0.4.127",
       "explanationMd": "Mạng `/26` có bước nhảy (block size) là $256 - 192 = 64$. Mạng bắt đầu từ `.64` đến `.127`, nên Broadcast là `10.0.4.127`.",
       "difficulty": 3
+    },
+    {
+      "id": "net_q04",
+      "chapterTag": "Chương 3: Transport Layer",
+      "questionType": "multi_choice",
+      "promptMd": "Những giao thức nào sau đây là **không hướng kết nối** (connectionless)? *(chọn tất cả đáp án đúng)*",
+      "options": [
+        "TCP",
+        "UDP",
+        "IP",
+        "ICMP"
+      ],
+      "correctAnswer": [
+        1,
+        2,
+        3
+      ],
+      "explanationMd": "Chỉ **TCP** thiết lập kết nối (3-Way Handshake). `UDP`, `IP`, `ICMP` gửi gói tin độc lập, không bắt tay trước.",
+      "difficulty": 3
+    },
+    {
+      "id": "net_q05",
+      "chapterTag": "Chương 4: IPv4 & VLSM",
+      "questionType": "short_answer",
+      "promptMd": "Subnet `/28` có bao nhiêu địa chỉ host **dùng được**? *(chỉ ghi số)*",
+      "correctAnswer": [
+        "14"
+      ],
+      "explanationMd": "Số bit host $h = 32 - 28 = 4$, nên có $2^4 - 2 = 14$ host (trừ địa chỉ mạng và broadcast).",
+      "difficulty": 1
+    },
+    {
+      "id": "net_q06",
+      "chapterTag": "Chương 3: Transport Layer",
+      "questionType": "single_choice",
+      "promptMd": "Cơ chế nào của TCP giúp bên gửi **không làm tràn bộ đệm** của bên nhận?",
+      "options": [
+        "Congestion Control",
+        "Flow Control (Sliding Window)",
+        "Checksum",
+        "Three-Way Handshake"
+      ],
+      "correctAnswer": 1,
+      "explanationMd": "Bên nhận quảng bá `rwnd` (receive window); bên gửi không gửi vượt quá cửa sổ này. *Congestion Control* là để tránh nghẽn **mạng**, không phải bộ đệm bên nhận.",
+      "difficulty": 2
+    },
+    {
+      "id": "net_q07",
+      "chapterTag": "Chương 4: IPv4 & VLSM",
+      "questionType": "flashcard",
+      "promptMd": "Vì sao khi chia **VLSM** phải cấp phát cho mạng con có **nhiều host nhất trước**?",
+      "correctAnswer": "Block lớn cần căn lề theo bội số kích thước của nó. Cấp block lớn trước giúp các block nhỏ lấp vào phần còn lại mà **không chồng lấn** và không lãng phí dải địa chỉ.",
+      "explanationMd": "Ví dụ 100 → 50 → 25 host: `/25`, rồi `/26`, rồi `/27` nối tiếp nhau gọn gàng.",
+      "difficulty": 3
+    },
+    {
+      "id": "net_q08",
+      "chapterTag": "Chương 3: Transport Layer",
+      "questionType": "single_choice",
+      "promptMd": "Ứng dụng nào nên dùng **UDP** thay vì TCP?",
+      "options": [
+        "Tải file qua FTP",
+        "Gửi email (SMTP)",
+        "Gọi video thời gian thực",
+        "Duyệt web HTTPS"
+      ],
+      "correctAnswer": 2,
+      "explanationMd": "Video call cần **độ trễ thấp**; mất vài gói tin chấp nhận được, còn chờ gửi lại (như TCP) sẽ gây giật hình.",
+      "difficulty": 1
     }
   ]
 }

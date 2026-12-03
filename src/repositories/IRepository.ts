@@ -22,6 +22,7 @@ import type {
   SubjectPatch,
 } from '@/types/domain'
 import type { NewReviewCard, ReviewCard, ReviewResult } from '@/types/cards'
+import type { ExamAttempt, ExamBank, NewExamAttempt, NewExamBank } from '@/types/exam'
 
 export type DataMode = 'guest' | 'cloud'
 
@@ -77,6 +78,19 @@ export interface CardRepository {
   remove(id: string): Promise<void>
 }
 
+export interface ExamRepository {
+  /** Đề mới tạo/nhập gần nhất trước. */
+  listBanks(): Promise<ExamBank[]>
+  getBank(id: string): Promise<ExamBank | null>
+  createBank(input: NewExamBank): Promise<ExamBank>
+  /** Xóa đề; lượt thi cũ vẫn còn nhờ snapshot riêng. */
+  removeBank(id: string): Promise<void>
+  saveAttempt(input: NewExamAttempt): Promise<ExamAttempt>
+  getAttempt(id: string): Promise<ExamAttempt | null>
+  /** Mới nhất trước. */
+  listAttempts(filter?: { bankId?: string; subjectId?: string; limit?: number }): Promise<ExamAttempt[]>
+}
+
 export interface IRepository {
   readonly mode: DataMode
   readonly profile: ProfileRepository
@@ -86,6 +100,7 @@ export interface IRepository {
   readonly algoProblems: AlgoProblemRepository
   readonly focusSessions: FocusSessionRepository
   readonly cards: CardRepository
+  readonly exams: ExamRepository
 }
 
 /**

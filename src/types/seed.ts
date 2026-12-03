@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import { ReviewCardSchema, SM2_DEFAULT_EASE, type ReviewCard } from './cards'
+import type { ExamBank } from './exam'
 import {
   AlgoProblemSchema,
   MistakeSchema,
@@ -80,6 +81,8 @@ export interface DemoSeed {
   mistakes: Mistake[]
   algoProblems: AlgoProblem[]
   cards: ReviewCard[]
+  /** Đề demo — sinh từ contracts/sample_deck_networks.json lúc nạp seed (xem repositories/index.ts). */
+  examBanks: ExamBank[]
 }
 
 /** Validate dữ liệu seed thô (unknown) -> DemoSeed. Ném ZodError nếu sai hợp đồng. */
@@ -94,5 +97,6 @@ export function parseDemoSeed(raw: unknown): DemoSeed {
     mistakes: seed.mistakes,
     algoProblems: seed.algoProblems,
     cards: seed.cards,
+    examBanks: [],
   }
 }

@@ -6,6 +6,7 @@
  */
 import Dexie, { type EntityTable } from 'dexie'
 import type { ReviewCard } from '@/types/cards'
+import type { ExamAttempt, ExamBank } from '@/types/exam'
 import type { AlgoProblem, FocusSession, Mistake, Note, Profile, Subject } from '@/types/domain'
 
 export interface MetaEntry {
@@ -27,6 +28,8 @@ export class StudyOSGuestDb extends Dexie {
   algoProblems!: EntityTable<AlgoProblem, 'id'>
   focusSessions!: EntityTable<FocusSession, 'id'>
   cards!: EntityTable<ReviewCard, 'id'>
+  examBanks!: EntityTable<ExamBank, 'id'>
+  examAttempts!: EntityTable<ExamAttempt, 'id'>
 
   constructor(name = 'studyos-guest') {
     super(name)
@@ -68,6 +71,8 @@ export class StudyOSGuestDb extends Dexie {
             m.sourceAttemptId ??= null
           }),
       )
+    // v6 (Chặng 3): ngân hàng đề thi thử + lượt thi (snapshot bất biến)
+    this.version(6).stores({ examBanks: 'id, subjectId, createdAt', examAttempts: 'id, bankId, subjectId, completedAt' })
   }
 }
 

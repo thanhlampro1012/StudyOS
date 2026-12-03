@@ -4,7 +4,6 @@
  */
 import { getGuestDb } from '@/lib/dexieDb'
 import { getSupabase } from '@/lib/supabaseClient'
-import { parseDemoSeed } from '@/types/seed'
 import type { DataMode, IRepository } from './IRepository'
 import { LocalGuestRepository } from './LocalGuestRepository'
 import { SupabaseRepository } from './SupabaseRepository'
@@ -14,8 +13,12 @@ export { LocalGuestRepository } from './LocalGuestRepository'
 
 /** Tách seed ra chunk riêng (dynamic import): người dùng Cloud Mode không phải tải dữ liệu demo. */
 async function loadBundledSeed() {
-  const module = await import('@contracts/demo_seed_data.json')
-  return parseDemoSeed(module.default)
+  const [seed, deck, { buildDemoSeed }] = await Promise.all([
+    import('@contracts/demo_seed_data.json'),
+    import('@contracts/sample_deck_networks.json'),
+    import('./guest/demoSeed'),
+  ])
+  return buildDemoSeed(seed.default, deck.default)
 }
 
 let guestRepo: LocalGuestRepository | null = null

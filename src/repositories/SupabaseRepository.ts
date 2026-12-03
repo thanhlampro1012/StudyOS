@@ -19,7 +19,7 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type CardRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
 import {
   AlgoProblemRowSchema,
   FOCUS_SESSION_COLUMNS,
@@ -31,6 +31,7 @@ import {
   subjectPatchToRow,
 } from './supabase/mappers'
 import { createSupabaseCards } from './supabase/supabaseCards'
+import { createSupabaseExams } from './supabase/supabaseExams'
 import { createSupabaseMistakes } from './supabase/supabaseMistakes'
 import { createSupabaseNotes } from './supabase/supabaseNotes'
 import { unwrap } from './supabase/unwrap'
@@ -46,6 +47,7 @@ export class SupabaseRepository implements IRepository {
     this.notes = createSupabaseNotes(client, () => this.requireUserId())
     this.cards = createSupabaseCards(client, () => this.requireUserId())
     this.mistakes = createSupabaseMistakes(client, () => this.requireUserId())
+    this.exams = createSupabaseExams(client, () => this.requireUserId())
   }
 
   private async requireUserId(): Promise<string> {
@@ -111,6 +113,7 @@ export class SupabaseRepository implements IRepository {
 
   readonly notes: NoteRepository
   readonly cards: CardRepository
+  readonly exams: ExamRepository
 
   readonly mistakes: MistakeRepository
 
